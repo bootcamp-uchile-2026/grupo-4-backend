@@ -6,10 +6,25 @@ import { ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
 import { LoggingInterceptor } from './common/interceptors/logging/logging.interceptor';
 import { HttpExceptionFilter } from './common/filters/http-exception/http-exception.filter';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
 
+  const tlsDomain = process.env.TLS_DOMAIN;
+  
+  const app = tlsDomain
+  ? await NestFactory.create(AppModule, {
+      httpsOptions: {
+        key: readFileSync(
+          join('/etc/letsencrypt/live', tlsDomain, 'privkey.pem'),
+        ),
+        cert: readFileSync(
+          join('/etc/letsencrypt/live', tlsDomain, 'fullchain.pem'),
+        ),
+      },
+    })
+  : await NestFactory.create(AppModule);
   // Cabeceras HTTP de seguridad
   app.use(
   helmet({
