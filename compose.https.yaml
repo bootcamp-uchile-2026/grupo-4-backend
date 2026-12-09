@@ -1,0 +1,27 @@
+services:
+  api:
+    environment:
+      TLS_DOMAIN: "${DOMAIN:?Define DOMAIN}"
+    volumes:
+      - certificates:/etc/letsencrypt:ro
+
+  acme:
+    image: node:24-alpine
+    command: node /app/server.mjs
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./acme/server.mjs:/app/server.mjs:ro
+      - challenges:/var/www/certbot:ro
+
+  certbot:
+    image: certbot/certbot:v5.1.0
+    profiles: [certificates]
+    volumes:
+      - certificates:/etc/letsencrypt
+      - challenges:/var/www/certbot
+
+volumes:
+  certificates:
+  challenges:
