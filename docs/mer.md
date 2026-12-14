@@ -31,6 +31,9 @@ erDiagram
         TEXT descripcion
         VARCHAR_190 email
         VARCHAR_30 telefono
+        VARCHAR_150 origen
+        VARCHAR_100 comuna
+        VARCHAR_100 region
         INT usuario_id FK
     }
     productos {

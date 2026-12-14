@@ -37,6 +37,9 @@ CREATE TABLE proveedores (
     descripcion TEXT,
     email VARCHAR(190) UNIQUE,
     telefono VARCHAR(30),
+    origen VARCHAR(150),
+    comuna VARCHAR(100),
+    region VARCHAR(100),
     usuario_id INT UNSIGNED NULL UNIQUE,
     FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
 );

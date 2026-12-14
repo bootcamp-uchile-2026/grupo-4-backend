@@ -1,6 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import {
   IsEmail,
+  IsOptional,
   IsNotEmpty,
   IsString,
   Matches,
@@ -8,7 +9,13 @@ import {
   MinLength,
 } from 'class-validator';
 
-export class CreateProveedorDto {
+import { CreateUsuarioDto } from '../../usuarios/dto/create-usuario.dto';
+
+export class CreateProveedorDto extends PickType(CreateUsuarioDto, [
+  'rut',
+  'fechaNacimiento',
+  'telefono',
+] as const) {
   @ApiProperty({ example: 'Mermeladas del Valle' })
   @IsString()
   @IsNotEmpty()
@@ -42,10 +49,26 @@ export class CreateProveedorDto {
   @MaxLength(190)
   email: string;
 
-  @ApiProperty({ example: '+56912345678' })
+  @ApiPropertyOptional({ example: 'Valle del Maipo', maxLength: 150 })
+  @IsOptional()
   @IsString()
-  @Matches(/^\+569\d{8}$/)
-  telefono: string;
+  @Matches(/\S/, { message: 'origen no puede estar vacío' })
+  @MaxLength(150)
+  origen?: string;
+
+  @ApiPropertyOptional({ example: 'Paine', maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @Matches(/\S/, { message: 'comuna no puede estar vacío' })
+  @MaxLength(100)
+  comuna?: string;
+
+  @ApiPropertyOptional({ example: 'Región Metropolitana', maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @Matches(/\S/, { message: 'region no puede estar vacío' })
+  @MaxLength(100)
+  region?: string;
 
   @ApiProperty({
     example: 'MiPassword123!',
@@ -57,4 +80,16 @@ export class CreateProveedorDto {
   @MinLength(8)
   @MaxLength(72)
   password: string;
+}
+
+// Los archivos los recibe Multer, fuera de los campos de texto del DTO.
+export class FormularioProveedorDto extends CreateProveedorDto {
+  @ApiPropertyOptional({
+    type: 'array',
+    items: { type: 'string', format: 'binary' },
+    maxItems: 5,
+    description:
+      'Hasta 5 imágenes JPG, PNG o WEBP de 1 MB cada una. La primera será la principal.',
+  })
+  imagenes?: Express.Multer.File[];
 }
