@@ -9,19 +9,19 @@ export class UsuarioResponseDto {
   id: number;
 
   @ApiProperty({
-    example: 'Camilo',
+    example: 'Ana',
     description: 'Nombre del usuario',
   })
   nombre: string;
 
   @ApiProperty({
-    example: 'Díaz',
+    example: 'Torres',
     description: 'Apellido del usuario',
   })
   apellido: string;
 
   @ApiProperty({
-    example: 'camilo@example.com',
+    example: 'ana.torres@example.com',
     description: 'Correo electrónico del usuario',
   })
   email: string;

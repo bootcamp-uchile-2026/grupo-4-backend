@@ -17,7 +17,7 @@ import {
 
 export class CreateUsuarioDto {
   @ApiProperty({
-    example: 'Camilo',
+    example: 'Ana',
     description: 'Nombre del usuario',
   })
   @IsString({ message: 'nombre debe ser un texto' })
@@ -31,7 +31,7 @@ export class CreateUsuarioDto {
   nombre: string;
 
   @ApiProperty({
-    example: 'Díaz',
+    example: 'Torres',
     description: 'Apellido del usuario',
   })
   @IsString({ message: 'apellido debe ser un texto' })
@@ -45,7 +45,7 @@ export class CreateUsuarioDto {
   apellido: string;
 
   @ApiProperty({
-    example: 'camilo@example.com',
+    example: 'ana.torres@example.com',
     description: 'Correo electrónico del usuario',
   })
   @IsEmail({}, { message: 'email debe ser un correo electrónico válido' })
