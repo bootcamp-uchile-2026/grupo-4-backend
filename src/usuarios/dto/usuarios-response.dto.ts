@@ -32,6 +32,17 @@ export class UsuarioResponseDto {
   })
   telefono: string | null;
 
+  @ApiProperty({ type: String, nullable: true, example: '12345678-5' })
+  rut: string | null;
+
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    example: '1995-04-18',
+  })
+  fechaNacimiento: string | null;
+
   @ApiProperty({
     enum: RolUsuario,
     example: RolUsuario.CLIENTE,

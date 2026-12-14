@@ -16,6 +16,8 @@ export class RegistroService {
       apellido: registroDto.apellido,
       email: registroDto.email,
       telefono: registroDto.telefono,
+      rut: registroDto.rut,
+      fechaNacimiento: registroDto.fechaNacimiento,
       password: registroDto.password,
     });
   }
