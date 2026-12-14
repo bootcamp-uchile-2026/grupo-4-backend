@@ -1,3 +1,4 @@
+import { AutenticacionModule } from '../autenticacion/autenticacion.module';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Producto } from '../productos/entities/producto.entity';
@@ -5,7 +6,7 @@ import { StockService } from './stock.service';
 import { StockController } from './stock.controller';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Producto])],
+  imports: [AutenticacionModule, TypeOrmModule.forFeature([Producto])],
   controllers: [StockController],
   providers: [StockService],
 })

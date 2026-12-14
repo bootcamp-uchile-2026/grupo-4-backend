@@ -13,6 +13,8 @@ import {
   UseGuards,
   Req,
   UploadedFile,
+  UploadedFiles,
+  UnsupportedMediaTypeException,
   UseInterceptors,
   ParseFilePipe,
   MaxFileSizeValidator,
@@ -30,10 +32,13 @@ import {
   ApiConsumes,
 } from '@nestjs/swagger';
 
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 
 import { ProductosService } from './productos.service';
-import { CreateProductoDto } from './dto/create-producto.dto';
+import {
+  CreateProductoDto,
+  FormularioProductoDto,
+} from './dto/create-producto.dto';
 import { UpdateProductoDto } from './dto/update-producto.dto';
 import { ProductoResponseDto } from './dto/producto-response.dto';
 import { ProductoQueryDto } from './dto/producto-query.dto';
@@ -44,6 +49,8 @@ import type { AuthenticatedRequest } from '../autenticacion/guards/auth.guard';
 import { RolesGuard } from '../autenticacion/guards/roles.guard';
 import { Roles } from '../autenticacion/decorators/roles.decorator';
 import { RolUsuario } from '../usuarios/enums/rol-usuario.enum';
+
+const limiteImagen = 1024 * 1024;
 
 @ApiTags('Productos')
 @Controller('productos')
@@ -148,19 +155,36 @@ export class ProductosController {
     status: 403,
     description: 'No tienes permisos para crear productos.',
   })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ type: FormularioProductoDto })
   @ApiResponse({
-    status: 409,
-    description: 'Ya existe un producto con los datos proporcionados.',
+    status: 404,
+    description: 'Categoría o proveedor inexistente.',
   })
+  @ApiResponse({ status: 413, description: 'Cada imagen admite hasta 1 MB.' })
+  @ApiResponse({ status: 415, description: 'Se requiere multipart/form-data.' })
+  @UseInterceptors(
+    FilesInterceptor('imagenes', 5, { limits: { fileSize: limiteImagen } }),
+  )
   @ApiBearerAuth()
   @UseGuards(AuthGuard, RolesGuard)
   @Roles(RolUsuario.ADMIN, RolUsuario.PROVEEDOR)
   @Post()
   create(
     @Body() createProductoDto: CreateProductoDto,
+    @UploadedFiles() imagenes: Express.Multer.File[],
     @Req() request: AuthenticatedRequest,
   ): Promise<ProductoResponseDto> {
-    return this.productosService.create(createProductoDto, request.user!);
+    if (!request.is('multipart/form-data')) {
+      throw new UnsupportedMediaTypeException(
+        'Envía los datos mediante multipart/form-data.',
+      );
+    }
+    return this.productosService.create(
+      createProductoDto,
+      request.user!,
+      imagenes,
+    );
   }
 
   @ApiOperation({
@@ -214,10 +238,11 @@ export class ProductosController {
   @UseInterceptors(
     FileInterceptor('archivo', {
       limits: {
-        fileSize: 5 * 1024 * 1024,
+        fileSize: limiteImagen,
       },
     }),
   )
+  @ApiResponse({ status: 413, description: 'Cada imagen admite hasta 1 MB.' })
   @Post(':id/imagenes')
   subirImagen(
     @Param('id', ParseIntPipe) id: number,
@@ -225,7 +250,7 @@ export class ProductosController {
       new ParseFilePipe({
         validators: [
           new MaxFileSizeValidator({
-            maxSize: 5 * 1024 * 1024,
+            maxSize: limiteImagen + 1,
           }),
           new FileTypeValidator({
             fileType: /^image\/(jpeg|png|webp)$/,

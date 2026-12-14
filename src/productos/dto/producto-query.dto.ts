@@ -100,7 +100,7 @@ export class ProductoQueryDto {
     description: 'Filtrar productos que tienen descuento',
     example: true,
   })
-  @Transform(({ value }) => {
+  @Transform(({ value }: { value: unknown }) => {
     if (value === 'true') return true;
     if (value === 'false') return false;
     return value;
@@ -110,4 +110,16 @@ export class ProductoQueryDto {
     message: 'tieneDescuento debe ser un booleano',
   })
   tieneDescuento?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'true para productos con stock y false para agotados',
+  })
+  @Transform(({ value }: { value: unknown }) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  })
+  @IsOptional()
+  @IsBoolean({ message: 'disponible debe ser true o false' })
+  disponible?: boolean;
 }

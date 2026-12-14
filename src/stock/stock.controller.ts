@@ -1,5 +1,7 @@
 import {
   Controller,
+  Req,
+  UseGuards,
   Get,
   Post,
   Body,
@@ -12,7 +14,20 @@ import {
 import { StockService } from './stock.service';
 import { CreateStockDto } from './dto/create-stock.dto';
 import { UpdateStockDto } from './dto/update-stock.dto';
-import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  AuthGuard,
+  type AuthenticatedRequest,
+} from '../autenticacion/guards/auth.guard';
+import { RolesGuard } from '../autenticacion/guards/roles.guard';
+import { Roles } from '../autenticacion/decorators/roles.decorator';
+import { RolUsuario } from '../usuarios/enums/rol-usuario.enum';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { StockResponseDto } from './dto/producto-response.dto';
 
 @ApiTags('Stock')
@@ -26,8 +41,8 @@ export class StockController {
   })
   @ApiParam({
     name: 'productoId',
-    type: String,
-    example: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+    type: Number,
+    example: 1,
     description: 'Identificador único del producto',
   })
   @ApiResponse({
@@ -52,7 +67,7 @@ export class StockController {
 
   @ApiOperation({
     summary: 'Crear stock',
-    description: 'Crea un registro de stock asociado a un producto.',
+    description: 'Establece la cantidad y el mínimo del producto.',
   })
   @ApiResponse({
     status: 201,
@@ -67,13 +82,20 @@ export class StockController {
     status: 404,
     description: 'El producto no existe.',
   })
+  @ApiBearerAuth()
+  @ApiResponse({ status: 401, description: 'Se requiere autenticación.' })
   @ApiResponse({
-    status: 409,
-    description: 'El producto ya tiene un registro de stock.',
+    status: 403,
+    description: 'Solo ADMIN o el proveedor propietario.',
   })
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RolUsuario.ADMIN, RolUsuario.PROVEEDOR)
   @Post()
-  create(@Body() createStockDto: CreateStockDto): Promise<StockResponseDto> {
-    return this.stockService.create(createStockDto);
+  create(
+    @Req() req: AuthenticatedRequest,
+    @Body() createStockDto: CreateStockDto,
+  ): Promise<StockResponseDto> {
+    return this.stockService.create(createStockDto, req.user!);
   }
 
   @ApiOperation({
@@ -82,8 +104,8 @@ export class StockController {
   })
   @ApiParam({
     name: 'productoId',
-    type: String,
-    example: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+    type: Number,
+    example: 1,
     description: 'Identificador único del producto',
   })
   @ApiResponse({
@@ -99,22 +121,31 @@ export class StockController {
     status: 404,
     description: 'No existe stock asociado al producto.',
   })
+  @ApiBearerAuth()
+  @ApiResponse({ status: 401, description: 'Se requiere autenticación.' })
+  @ApiResponse({
+    status: 403,
+    description: 'Solo ADMIN o el proveedor propietario.',
+  })
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RolUsuario.ADMIN, RolUsuario.PROVEEDOR)
   @Patch(':productoId')
   update(
+    @Req() req: AuthenticatedRequest,
     @Param('productoId', ParseIntPipe) productoId: number,
     @Body() updateStockDto: UpdateStockDto,
   ): Promise<StockResponseDto> {
-    return this.stockService.update(productoId, updateStockDto);
+    return this.stockService.update(productoId, updateStockDto, req.user!);
   }
 
   @ApiOperation({
     summary: 'Eliminar stock',
-    description: 'Elimina el registro de stock asociado a un producto.',
+    description: 'Establece cantidad y mínimo en cero.',
   })
   @ApiParam({
     name: 'productoId',
-    type: String,
-    example: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+    type: Number,
+    example: 1,
     description: 'Identificador único del producto',
   })
   @ApiResponse({
@@ -130,8 +161,19 @@ export class StockController {
     description: 'No existe stock asociado al producto.',
   })
   @HttpCode(204)
+  @ApiBearerAuth()
+  @ApiResponse({ status: 401, description: 'Se requiere autenticación.' })
+  @ApiResponse({
+    status: 403,
+    description: 'Solo ADMIN o el proveedor propietario.',
+  })
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RolUsuario.ADMIN, RolUsuario.PROVEEDOR)
   @Delete(':productoId')
-  remove(@Param('productoId', ParseIntPipe) productoId: number): Promise<void> {
-    return this.stockService.remove(productoId);
+  remove(
+    @Req() req: AuthenticatedRequest,
+    @Param('productoId', ParseIntPipe) productoId: number,
+  ): Promise<void> {
+    return this.stockService.remove(productoId, req.user!);
   }
 }

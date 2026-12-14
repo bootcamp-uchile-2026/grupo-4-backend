@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, Min } from 'class-validator';
+import { IsInt, Max, Min } from 'class-validator';
 
 export class CreateStockDto {
   @ApiProperty({
@@ -20,6 +20,7 @@ export class CreateStockDto {
   @Type(() => Number)
   @IsInt({ message: 'cantidad debe ser un número entero' })
   @Min(0, { message: 'cantidad debe ser mayor o igual a 0' })
+  @Max(4294967295)
   cantidad: number;
 
   @ApiProperty({
@@ -31,5 +32,6 @@ export class CreateStockDto {
   @Type(() => Number)
   @IsInt({ message: 'stockMinimo debe ser un número entero' })
   @Min(0, { message: 'stockMinimo debe ser mayor o igual a 0' })
+  @Max(4294967295)
   stockMinimo: number;
 }

@@ -7,6 +7,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 
+import { Categoria } from '../categorias/entities/categoria.entity';
 import { Producto } from './entities/producto.entity';
 import { Proveedor } from '../proveedores/entities/proveedor.entity';
 import { Imagen } from '../archivos/entities/imagen.entity';
@@ -96,6 +97,8 @@ export class ProductosService {
       tipoConservacion: (producto.tipo_conservacion ??
         TipoConservacion.AMBIENTE) as TipoConservacion,
       valoracion,
+      stock: producto.stock_cantidad,
+      disponible: producto.stock_cantidad > 0,
       favorito: producto.favorito,
     };
   }
@@ -206,6 +209,14 @@ export class ProductosService {
       });
     }
 
+    if (query.disponible !== undefined) {
+      qb.andWhere(
+        query.disponible
+          ? 'producto.stock_cantidad > 0'
+          : 'producto.stock_cantidad = 0',
+      );
+    }
+
     if (query.tieneDescuento !== undefined) {
       qb.andWhere(
         query.tieneDescuento
@@ -253,6 +264,7 @@ export class ProductosService {
   async create(
     dto: CreateProductoDto,
     usuario: JwtPayload,
+    imagenes: Express.Multer.File[] = [],
   ): Promise<ProductoResponseDto> {
     let proveedorId = dto.proveedorId;
 
@@ -268,6 +280,20 @@ export class ProductosService {
       throw new ForbiddenException('No tienes permisos para crear productos');
     }
 
+    if (
+      !(await this.repository.manager
+        .getRepository(Categoria)
+        .existsBy({ id: dto.categoriaId }))
+    ) {
+      throw new NotFoundException('Categoría no encontrada');
+    }
+    if (
+      usuario.role === RolUsuario.ADMIN &&
+      !(await this.proveedoresRepository.existsBy({ id: proveedorId }))
+    ) {
+      throw new NotFoundException('Proveedor no encontrado');
+    }
+
     const producto = this.repository.create({
       nombre: dto.nombre,
       descripcion: dto.descripcion,
@@ -280,14 +306,45 @@ export class ProductosService {
       fecha_vencimiento: dto.fechaVencimiento ?? null,
       tipo_conservacion: dto.tipoConservacion,
       favorito: dto.favorito ?? false,
-      stock_cantidad: 0,
-      stock_minimo: 0,
+      stock_cantidad: dto.stock ?? 0,
+      stock_minimo: dto.stockMinimo ?? 0,
       activo: true,
     });
 
-    const guardado = await this.repository.save(producto);
-    const [respuesta] = await this.toResponses([guardado]);
-    return respuesta;
+    const rutas: string[] = [];
+    try {
+      return await this.repository.manager.transaction(async (manager) => {
+        const guardado = await manager.getRepository(Producto).save(producto);
+        const repo = manager.getRepository(Imagen);
+        guardado.imagenes = [];
+        for (const archivo of imagenes) {
+          const foto = await this.archivosService.guardarImagen(
+            archivo,
+            'productos',
+          );
+          rutas.push(foto.ruta);
+          const imagen = await repo.save(
+            repo.create({
+              producto_id: guardado.id,
+              proveedor_id: null,
+              nombre: foto.nombre,
+              ruta: foto.ruta,
+              mime_type: foto.mimeType,
+              tamano: String(foto.tamano),
+              es_principal: guardado.imagenes.length === 0,
+            }),
+          );
+          guardado.imagenes.push(imagen);
+        }
+        return this.toResponse(guardado);
+      });
+    } catch (error) {
+      // El rollback de MySQL no elimina las imágenes del disco.
+      await Promise.allSettled(
+        rutas.map((ruta) => this.archivosService.eliminarImagen(ruta)),
+      );
+      throw error;
+    }
   }
 
   async update(
