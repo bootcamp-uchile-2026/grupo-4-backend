@@ -23,6 +23,8 @@ import {
 
 import {
   ApiBearerAuth,
+  ApiExtraModels,
+  getSchemaPath,
   ApiOperation,
   ApiParam,
   ApiQuery,
@@ -41,6 +43,7 @@ import {
 } from './dto/create-producto.dto';
 import { UpdateProductoDto } from './dto/update-producto.dto';
 import { ProductoResponseDto } from './dto/producto-response.dto';
+import { ProductosPaginadosDto } from './dto/productos-paginados.dto';
 import { ProductoQueryDto } from './dto/producto-query.dto';
 import { ImagenResponseDto } from '../archivos/dto/imagen-response.dto';
 
@@ -52,6 +55,7 @@ import { RolUsuario } from '../usuarios/enums/rol-usuario.enum';
 
 const limiteImagen = 1024 * 1024;
 
+@ApiExtraModels(ProductoResponseDto, ProductosPaginadosDto)
 @ApiTags('Productos')
 @Controller('productos')
 export class ProductosController {
@@ -59,20 +63,27 @@ export class ProductosController {
 
   @ApiOperation({
     summary: 'Obtener productos',
-    description: 'Obtiene una lista de productos aplicando filtros opcionales.',
+    description:
+      'Devuelve una lista. Si envías pagina o limite, devuelve productos y totales. Puedes ordenar sin paginar.',
   })
   @ApiResponse({
     status: 200,
-    description: 'Lista de productos obtenida correctamente.',
-    type: ProductoResponseDto,
-    isArray: true,
+    description: 'Productos filtrados con paginación opcional.',
+    schema: {
+      oneOf: [
+        { type: 'array', items: { $ref: getSchemaPath(ProductoResponseDto) } },
+        { $ref: getSchemaPath(ProductosPaginadosDto) },
+      ],
+    },
   })
   @ApiResponse({
     status: 400,
     description: 'Los parámetros de búsqueda no son válidos.',
   })
   @Get()
-  findAll(@Query() query: ProductoQueryDto): Promise<ProductoResponseDto[]> {
+  findAll(
+    @Query() query: ProductoQueryDto,
+  ): Promise<ProductoResponseDto[] | ProductosPaginadosDto> {
     return this.productosService.findAll(query);
   }
 
