@@ -66,7 +66,7 @@ async function bootstrap() {
   const config = new DocumentBuilder()
     .setTitle('LaSobremesa API')
     .setDescription('API Backend para el ecommerce LaSobremesa')
-    .setVersion('1.0')
+    .setVersion('1.2.0')
     .addBearerAuth()
     .addGlobalParameters({
       in: 'header',
