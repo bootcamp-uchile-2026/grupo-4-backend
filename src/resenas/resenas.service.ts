@@ -1,4 +1,16 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository, type FindOptionsWhere } from 'typeorm';
+import { Producto } from '../productos/entities/producto.entity';
+import { RolUsuario } from '../usuarios/enums/rol-usuario.enum';
+import type { JwtPayload } from '../autenticacion/guards/auth.guard';
+import { Resena } from './entities/resena.entity';
 import { CreateResenaDto } from './dto/create-resena.dto';
 import { UpdateResenaDto } from './dto/update-resena.dto';
 import { ResenaQueryDto } from './dto/resena-query.dto';
@@ -6,50 +18,107 @@ import { ResenaResponseDto } from './dto/resena-response.dto';
 
 @Injectable()
 export class ResenasService {
-  private readonly resenas: ResenaResponseDto[] = [
-    {
-      id: 1,
-      clienteId: 1,
-      productoId: 1,
-      titulo: 'Excelente mermelada',
-      detalle: 'Muy buen sabor y textura.',
-      estrellas: 5,
-    },
-    {
-      id: 2,
-      clienteId: 2,
-      productoId: 2,
-      titulo: 'Buen producto',
-      detalle: 'Queso fresco y de buena calidad.',
-      estrellas: 4,
-    },
-    {
-      id: 3,
-      clienteId: 1,
-      productoId: 3,
-      titulo: 'Muy recomendado',
-      detalle: 'Buen aceite para cocinar y aliñar.',
-      estrellas: 5,
-    },
-  ];
+  constructor(
+    @InjectRepository(Resena) private readonly resenas: Repository<Resena>,
+    @InjectRepository(Producto)
+    private readonly productos: Repository<Producto>,
+  ) {}
 
-  findAll(query: ResenaQueryDto): ResenaResponseDto[] {
-    return [...this.resenas];
+  private toResponse(resena: Resena): ResenaResponseDto {
+    return {
+      id: resena.id,
+      clienteId: resena.usuario_id,
+      productoId: resena.producto_id,
+      titulo: resena.titulo,
+      detalle: resena.detalle ?? undefined,
+      estrellas: resena.estrellas,
+    };
   }
 
-  findOne(id: number): ResenaResponseDto {
-    return { ...this.resenas[0] };
+  private async buscar(id: number): Promise<Resena> {
+    if (id < 1 || id > 4294967295)
+      throw new BadRequestException('ID de reseña inválido.');
+    const resena = await this.resenas.findOneBy({ id });
+    if (!resena) throw new NotFoundException('Reseña no encontrada.');
+    return resena;
   }
 
-  create(dto: CreateResenaDto): ResenaResponseDto {
-    return { ...this.resenas[0] };
+  async findAll(query: ResenaQueryDto): Promise<ResenaResponseDto[]> {
+    const where: FindOptionsWhere<Resena> = {};
+    if (query.productoId !== undefined) where.producto_id = query.productoId;
+    if (query.clienteId !== undefined) where.usuario_id = query.clienteId;
+    const filas = await this.resenas.find({ where, order: { id: 'DESC' } });
+    return filas.map((resena) => this.toResponse(resena));
   }
 
-  update(id: number, dto: UpdateResenaDto): ResenaResponseDto {
-    return { ...this.resenas[0] };
+  async findOne(id: number): Promise<ResenaResponseDto> {
+    return this.toResponse(await this.buscar(id));
   }
 
-  remove(id: number): void {
-    // Dummy: no elimina datos reales.
+  async create(
+    dto: CreateResenaDto,
+    clienteId: number,
+  ): Promise<ResenaResponseDto> {
+    if (
+      !(await this.productos.existsBy({ id: dto.productoId, activo: true }))
+    ) {
+      throw new NotFoundException('Producto no encontrado.');
+    }
+    const resena = this.resenas.create({
+      usuario_id: clienteId,
+      producto_id: dto.productoId,
+      titulo: dto.titulo.trim(),
+      detalle: dto.detalle?.trim() ?? null,
+      estrellas: dto.estrellas,
+    });
+    try {
+      return this.toResponse(await this.resenas.save(resena));
+    } catch (error: unknown) {
+      if (
+        error instanceof Error &&
+        'code' in error &&
+        error.code === 'ER_DUP_ENTRY'
+      ) {
+        throw new ConflictException(
+          'Ya escribiste una reseña para este producto.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  async update(
+    id: number,
+    dto: UpdateResenaDto,
+    clienteId: number,
+  ): Promise<ResenaResponseDto> {
+    const resena = await this.buscar(id);
+    if (resena.usuario_id !== clienteId) {
+      throw new ForbiddenException('Solo puedes editar tus propias reseñas.');
+    }
+    if (
+      dto.titulo === undefined &&
+      dto.detalle === undefined &&
+      dto.estrellas === undefined
+    ) {
+      throw new BadRequestException(
+        'Debes indicar al menos un campo para actualizar.',
+      );
+    }
+    if (dto.titulo !== undefined) resena.titulo = dto.titulo.trim();
+    if (dto.detalle !== undefined) resena.detalle = dto.detalle?.trim() ?? null;
+    if (dto.estrellas !== undefined) resena.estrellas = dto.estrellas;
+    return this.toResponse(await this.resenas.save(resena));
+  }
+
+  async remove(id: number, usuario: JwtPayload): Promise<void> {
+    const resena = await this.buscar(id);
+    if (
+      usuario.role !== RolUsuario.ADMIN &&
+      resena.usuario_id !== usuario.sub
+    ) {
+      throw new ForbiddenException('Solo puedes eliminar tus propias reseñas.');
+    }
+    await this.resenas.delete(id);
   }
 }

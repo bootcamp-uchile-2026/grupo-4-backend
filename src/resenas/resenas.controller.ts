@@ -9,21 +9,38 @@ import {
   Query,
   ParseIntPipe,
   HttpCode,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import { ResenasService } from './resenas.service';
 import { CreateResenaDto } from './dto/create-resena.dto';
 import { UpdateResenaDto } from './dto/update-resena.dto';
-import { ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
+import {
+  AuthGuard,
+  type AuthenticatedRequest,
+} from '../autenticacion/guards/auth.guard';
+import { RolesGuard } from '../autenticacion/guards/roles.guard';
+import { Roles } from '../autenticacion/decorators/roles.decorator';
+import { RolUsuario } from '../usuarios/enums/rol-usuario.enum';
+import {
+  ApiBearerAuth,
+  ApiTags,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+} from '@nestjs/swagger';
 import { ResenaResponseDto } from './dto/resena-response.dto';
 import { ResenaQueryDto } from './dto/resena-query.dto';
 
+@ApiTags('Reseñas')
 @Controller('resenas')
 export class ResenasController {
   constructor(private readonly resenasService: ResenasService) {}
 
   @ApiOperation({
     summary: 'Crear reseña',
-    description: 'Crea una nueva reseña.',
+    description:
+      'El cliente autenticado puede escribir una reseña por producto activo.',
   })
   @ApiResponse({
     status: 201,
@@ -38,9 +55,21 @@ export class ResenasController {
     status: 409,
     description: 'Ya existe una reseña con los datos proporcionados.',
   })
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RolUsuario.CLIENTE)
+  @ApiResponse({ status: 401, description: 'Se requiere autenticación.' })
+  @ApiResponse({
+    status: 403,
+    description: 'Solo los clientes pueden crear reseñas.',
+  })
+  @ApiResponse({ status: 404, description: 'Producto inexistente o inactivo.' })
   @Post()
-  create(@Body() createResenaDto: CreateResenaDto) {
-    return this.resenasService.create(createResenaDto);
+  create(
+    @Req() req: AuthenticatedRequest,
+    @Body() createResenaDto: CreateResenaDto,
+  ) {
+    return this.resenasService.create(createResenaDto, req.user!.sub);
   }
 
   @ApiOperation({
@@ -88,8 +117,7 @@ export class ResenasController {
 
   @ApiOperation({
     summary: 'Modificar reseña',
-    description:
-      'Actualiza parcial o completamente datos de una reseña existente.',
+    description: 'Solo el autor puede cambiar título, detalle o estrellas.',
   })
   @ApiParam({
     name: 'id',
@@ -110,21 +138,26 @@ export class ResenasController {
     status: 404,
     description: 'Reseña no encontrada.',
   })
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RolUsuario.CLIENTE)
+  @ApiResponse({ status: 401, description: 'Se requiere autenticación.' })
   @ApiResponse({
-    status: 409,
-    description: 'Ya existe una reseña con los datos proporcionados.',
+    status: 403,
+    description: 'Solo el autor puede modificar la reseña.',
   })
   @Patch(':id')
   update(
+    @Req() req: AuthenticatedRequest,
     @Param('id', ParseIntPipe) id: number,
     @Body() updateResenaDto: UpdateResenaDto,
   ) {
-    return this.resenasService.update(id, updateResenaDto);
+    return this.resenasService.update(id, updateResenaDto, req.user!.sub);
   }
 
   @ApiOperation({
     summary: 'Eliminar reseña',
-    description: 'Elimina una reseña mediante su identificador.',
+    description: 'El autor o un administrador pueden eliminar la reseña.',
   })
   @ApiParam({
     name: 'id',
@@ -144,9 +177,20 @@ export class ResenasController {
     status: 404,
     description: 'Reseña no encontrada.',
   })
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RolUsuario.CLIENTE, RolUsuario.ADMIN)
+  @ApiResponse({ status: 401, description: 'Se requiere autenticación.' })
+  @ApiResponse({
+    status: 403,
+    description: 'Solo el autor o un administrador pueden eliminar la reseña.',
+  })
   @Delete(':id')
   @HttpCode(204)
-  remove(@Param('id', ParseIntPipe) id: number): void {
-    return this.resenasService.remove(id);
+  remove(
+    @Req() req: AuthenticatedRequest,
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<void> {
+    return this.resenasService.remove(id, req.user!);
   }
 }

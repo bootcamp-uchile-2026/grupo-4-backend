@@ -1,5 +1,4 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
 import {
   IsInt,
   IsNotEmpty,
@@ -7,26 +6,18 @@ import {
   IsString,
   Matches,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 
 export class CreateResenaDto {
   @ApiProperty({
-    example: 1,
-    description: 'Id del cliente asociado a la reseña',
-  })
-  @Type(() => Number)
-  @IsInt({ message: 'clienteId debe ser un número entero' })
-  @Min(1, { message: 'clienteId debe ser mayor o igual a 1' })
-  clienteId: number;
-
-  @ApiProperty({
     example: 2,
     description: 'Id del producto asociado a la reseña',
   })
-  @Type(() => Number)
   @IsInt({ message: 'productoId debe ser un número entero' })
   @Min(1, { message: 'productoId debe ser mayor o igual a 1' })
+  @Max(4294967295, { message: 'productoId supera el máximo permitido.' })
   productoId: number;
 
   @ApiProperty({
@@ -38,10 +29,13 @@ export class CreateResenaDto {
   @Matches(/\S/, {
     message: 'titulo no puede contener solo espacios',
   })
+  @MaxLength(180, { message: 'El título admite hasta 180 caracteres.' })
   titulo: string;
 
   @ApiPropertyOptional({
-    example: 'Este producto me ha ayudado con...',
+    type: String,
+    nullable: true,
+    example: 'Buena textura y sabor natural.',
     description: 'Detalle opcional de la reseña',
   })
   @IsOptional()
@@ -49,7 +43,7 @@ export class CreateResenaDto {
   @Matches(/\S/, {
     message: 'detalle no puede contener solo espacios',
   })
-  detalle?: string;
+  detalle?: string | null;
 
   @ApiProperty({
     example: 3,
@@ -57,7 +51,6 @@ export class CreateResenaDto {
     maximum: 5,
     description: 'Rating asociado a la reseña. De 1 a 5 estrellas.',
   })
-  @Type(() => Number)
   @IsInt({ message: 'estrellas debe ser un número entero' })
   @Min(1, { message: 'estrellas debe ser mayor o igual a 1' })
   @Max(5, { message: 'estrellas debe ser menor o igual a 5' })
