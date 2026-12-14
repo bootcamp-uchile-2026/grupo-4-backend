@@ -1,13 +1,10 @@
 import {
   Column,
   Entity,
-  PrimaryColumn,
   PrimaryGeneratedColumn,
   ManyToOne,
   OneToMany,
   JoinColumn,
-  Unique,
-  Check,
 } from 'typeorm';
 import { Usuario } from '../../usuarios/entities/usuario.entity';
 import { Imagen } from '../../archivos/entities/imagen.entity';
@@ -22,6 +19,15 @@ export class Proveedor {
 
   @Column({ type: 'text', nullable: true })
   descripcion?: string | null;
+
+  @Column({ type: 'varchar', length: 150, nullable: true })
+  origen?: string | null;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  comuna?: string | null;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  region?: string | null;
 
   @Column({ type: 'varchar', length: 190, nullable: true, unique: true })
   email?: string | null;

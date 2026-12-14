@@ -7,5 +7,9 @@ export class UpdateProveedorDto extends PartialType(
     'descripcion',
     'email',
     'telefono',
+    'origen',
+    'comuna',
+    'region',
   ] as const),
+  { skipNullProperties: false },
 ) {}

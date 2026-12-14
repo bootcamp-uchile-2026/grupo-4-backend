@@ -46,6 +46,9 @@ export class ProveedoresService {
       descripcion: proveedor.descripcion ?? '',
       email: proveedor.email ?? '',
       telefono: proveedor.telefono ?? '',
+      origen: proveedor.origen ?? null,
+      comuna: proveedor.comuna ?? null,
+      region: proveedor.region ?? null,
       imagenes: (proveedor.imagenes ?? []).map((imagen) => ({
         id: imagen.id,
         ruta: imagen.ruta,
@@ -113,7 +116,10 @@ export class ProveedoresService {
     return respuesta;
   }
 
-  async create(dto: CreateProveedorDto): Promise<ProveedorResponseDto> {
+  async create(
+    dto: CreateProveedorDto,
+    imagenes: Express.Multer.File[] = [],
+  ): Promise<ProveedorResponseDto> {
     const email = dto.email.trim().toLowerCase();
 
     if (await this.usuariosRepository.existsBy({ email })) {
@@ -122,6 +128,10 @@ export class ProveedoresService {
 
     if (await this.repository.existsBy({ email })) {
       throw new ConflictException('Ya existe un proveedor con ese email');
+    }
+
+    if (await this.usuariosRepository.existsBy({ rut: dto.rut })) {
+      throw new ConflictException('Ya existe un usuario con ese RUT.');
     }
 
     const rol = await this.rolesRepository.findOneBy({
@@ -136,6 +146,7 @@ export class ProveedoresService {
       type: argon2.argon2id,
     });
 
+    const rutas: string[] = [];
     try {
       return await this.repository.manager.transaction(async (manager) => {
         const usuariosRepo = manager.getRepository(Usuario);
@@ -147,6 +158,8 @@ export class ProveedoresService {
             apellido: dto.apellido,
             email,
             telefono: dto.telefono,
+            rut: dto.rut,
+            fecha_nacimiento: dto.fechaNacimiento,
             password_hash: passwordHash,
             rol_id: rol.id,
           }),
@@ -158,13 +171,41 @@ export class ProveedoresService {
             descripcion: dto.descripcion,
             email,
             telefono: dto.telefono,
+            origen: dto.origen?.trim(),
+            comuna: dto.comuna?.trim(),
+            region: dto.region?.trim(),
             usuario_id: usuario.id,
           }),
         );
 
+        const repo = manager.getRepository(Imagen);
+        proveedor.imagenes = [];
+        for (const archivo of imagenes) {
+          const guardado = await this.archivosService.guardarImagen(
+            archivo,
+            'proveedores',
+          );
+          rutas.push(guardado.ruta);
+          const imagen = await repo.save(
+            repo.create({
+              proveedor_id: proveedor.id,
+              producto_id: null,
+              nombre: guardado.nombre,
+              ruta: guardado.ruta,
+              mime_type: guardado.mimeType,
+              tamano: String(guardado.tamano),
+              es_principal: proveedor.imagenes.length === 0,
+            }),
+          );
+          proveedor.imagenes.push(imagen);
+        }
         return this.toResponse(proveedor);
       });
     } catch (error: unknown) {
+      // El rollback de MySQL no elimina los archivos del disco.
+      await Promise.allSettled(
+        rutas.map((ruta) => this.archivosService.eliminarImagen(ruta)),
+      );
       this.manejarDuplicado(error);
       throw error;
     }
@@ -191,6 +232,12 @@ export class ProveedoresService {
 
         this.validarPropiedad(proveedor, usuario);
 
+        if (dto.origen !== undefined)
+          proveedor.origen = dto.origen?.trim() ?? null;
+        if (dto.comuna !== undefined)
+          proveedor.comuna = dto.comuna?.trim() ?? null;
+        if (dto.region !== undefined)
+          proveedor.region = dto.region?.trim() ?? null;
         if (dto.nombre !== undefined) proveedor.nombre = dto.nombre;
         if (dto.descripcion !== undefined) {
           proveedor.descripcion = dto.descripcion;
@@ -245,6 +292,9 @@ export class ProveedoresService {
       'code' in error &&
       error.code === 'ER_DUP_ENTRY'
     ) {
+      if (error instanceof Error && error.message.includes('uq_usuarios_rut')) {
+        throw new ConflictException('Ya existe un usuario con ese RUT.');
+      }
       throw new ConflictException('El correo electrónico ya está registrado');
     }
   }
