@@ -99,7 +99,7 @@ export class ProductosService {
       valoracion,
       stock: producto.stock_cantidad,
       disponible: producto.stock_cantidad > 0,
-      favorito: producto.favorito,
+      destacado: producto.favorito,
     };
   }
 
@@ -209,6 +209,12 @@ export class ProductosService {
       });
     }
 
+    if (query.destacado !== undefined) {
+      qb.andWhere('producto.favorito = :destacado', {
+        destacado: query.destacado,
+      });
+    }
+
     if (query.disponible !== undefined) {
       qb.andWhere(
         query.disponible
@@ -269,6 +275,9 @@ export class ProductosService {
     let proveedorId = dto.proveedorId;
 
     if (usuario.role === RolUsuario.PROVEEDOR) {
+      if (dto.destacado) {
+        throw new ForbiddenException('Solo ADMIN puede destacar productos.');
+      }
       proveedorId = await this.obtenerProveedorId(usuario);
     } else if (usuario.role === RolUsuario.ADMIN) {
       if (proveedorId === undefined) {
@@ -305,7 +314,7 @@ export class ProductosService {
       descuento: String(dto.descuento ?? 0),
       fecha_vencimiento: dto.fechaVencimiento ?? null,
       tipo_conservacion: dto.tipoConservacion,
-      favorito: dto.favorito ?? false,
+      favorito: dto.destacado ?? false,
       stock_cantidad: dto.stock ?? 0,
       stock_minimo: dto.stockMinimo ?? 0,
       activo: true,
@@ -412,8 +421,16 @@ export class ProductosService {
       producto.tipo_conservacion = dto.tipoConservacion;
     }
 
-    if (dto.favorito !== undefined) {
-      producto.favorito = dto.favorito;
+    if (dto.destacado !== undefined) {
+      if (
+        usuario.role !== RolUsuario.ADMIN &&
+        dto.destacado !== producto.favorito
+      ) {
+        throw new ForbiddenException(
+          'Solo ADMIN puede cambiar los destacados de la tienda.',
+        );
+      }
+      producto.favorito = dto.destacado;
     }
 
     const guardado = await this.repository.save(producto);

@@ -12,6 +12,7 @@ import { ProductosModule } from './productos/productos.module';
 import { CategoriasModule } from './categorias/categorias.module';
 import { DireccionesModule } from './direcciones/direcciones.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
+import { FavoritosModule } from './favoritos/favoritos.module';
 import { ProveedoresModule } from './proveedores/proveedores.module';
 import { SuscripcionesModule } from './suscripciones/suscripciones.module';
 import { ResenasModule } from './resenas/resenas.module';
@@ -81,6 +82,7 @@ import { ArchivosModule } from './archivos/archivos.module';
     CategoriasModule,
     DireccionesModule,
     UsuariosModule,
+    FavoritosModule,
     ProveedoresModule,
     SuscripcionesModule,
     ResenasModule,

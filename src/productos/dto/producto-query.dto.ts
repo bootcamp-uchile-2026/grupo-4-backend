@@ -122,4 +122,14 @@ export class ProductoQueryDto {
   @IsOptional()
   @IsBoolean({ message: 'disponible debe ser true o false' })
   disponible?: boolean;
+
+  @ApiPropertyOptional({ description: 'Filtrar por destacados de la tienda' })
+  @Transform(({ value }: { value: unknown }) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  })
+  @IsOptional()
+  @IsBoolean({ message: 'destacado debe ser true o false' })
+  destacado?: boolean;
 }
