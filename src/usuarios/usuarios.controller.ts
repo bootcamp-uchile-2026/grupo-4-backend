@@ -56,16 +56,14 @@ export class UsuariosController {
   @ApiResponse({ status: 404, description: 'Usuario no encontrado.' })
   @Roles()
   @Get('me')
-  findMe(
-    @Req() req: AuthenticatedRequest,
-  ): Promise<UsuarioResponseDto> {
+  findMe(@Req() req: AuthenticatedRequest): Promise<UsuarioResponseDto> {
     return this.usuariosService.findOne(req.user!.sub);
   }
 
   @ApiOperation({
     summary: 'Actualizar mi perfil',
     description:
-      'Permite al usuario autenticado actualizar su nombre, apellido, teléfono y contraseña.',
+      'Permite al usuario autenticado actualizar su nombre, apellido, teléfono, RUT, fecha de nacimiento y contraseña.',
   })
   @ApiResponse({
     status: 200,
@@ -124,9 +122,7 @@ export class UsuariosController {
   @ApiResponse({ status: 403, description: 'Acceso denegado.' })
   @ApiResponse({ status: 404, description: 'Usuario no encontrado.' })
   @Get(':id')
-  findOne(
-    @Param('id', ParseIntPipe) id: number,
-  ): Promise<UsuarioResponseDto> {
+  findOne(@Param('id', ParseIntPipe) id: number): Promise<UsuarioResponseDto> {
     return this.usuariosService.findOne(id);
   }
 
@@ -145,16 +141,13 @@ export class UsuariosController {
   @ApiResponse({ status: 403, description: 'Acceso denegado.' })
   @ApiResponse({ status: 409, description: 'El usuario ya existe.' })
   @Post()
-  create(
-    @Body() dto: CreateUsuarioAdminDto,
-  ): Promise<UsuarioResponseDto> {
+  create(@Body() dto: CreateUsuarioAdminDto): Promise<UsuarioResponseDto> {
     return this.usuariosService.createAdmin(dto);
   }
 
   @ApiOperation({
     summary: 'Actualizar usuario',
-    description:
-      'Actualiza parcialmente los datos de un usuario existente.',
+    description: 'Actualiza parcialmente los datos de un usuario existente.',
   })
   @ApiParam({
     name: 'id',
@@ -182,8 +175,7 @@ export class UsuariosController {
 
   @ApiOperation({
     summary: 'Asignar un rol a un usuario',
-    description:
-      'Permite a un administrador asignar un rol existente.',
+    description: 'Permite a un administrador asignar un rol existente.',
   })
   @ApiParam({
     name: 'id',
@@ -203,7 +195,6 @@ export class UsuariosController {
     status: 404,
     description: 'Usuario o rol no encontrado.',
   })
-
   @Patch(':id/rol')
   asignarRol(
     @Param('id', ParseIntPipe) id: number,
@@ -211,7 +202,6 @@ export class UsuariosController {
   ): Promise<UsuarioResponseDto> {
     return this.usuariosService.asignarRol(id, dto.rol);
   }
-
 
   @ApiOperation({
     summary: 'Eliminar usuario',
@@ -236,9 +226,7 @@ export class UsuariosController {
   @ApiResponse({ status: 404, description: 'Usuario no encontrado.' })
   @HttpCode(204)
   @Delete(':id')
-  remove(
-    @Param('id', ParseIntPipe) id: number,
-  ): Promise<void> {
+  remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
     return this.usuariosService.remove(id);
   }
 }

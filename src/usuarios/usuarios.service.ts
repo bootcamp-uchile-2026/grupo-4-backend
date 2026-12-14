@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Not } from 'typeorm';
+import { Repository, Not, QueryFailedError } from 'typeorm';
 import * as argon2 from 'argon2';
 
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
@@ -33,17 +33,33 @@ export class UsuariosService {
       apellido: u.apellido,
       email: u.email,
       telefono: u.telefono ?? null,
+      rut: u.rut ?? null,
+      fechaNacimiento: u.fecha_nacimiento ?? null,
       rol: u.rol.nombre,
     };
+  }
+
+  private async guardar(usuario: Usuario): Promise<Usuario> {
+    try {
+      return await this.repo.save(usuario);
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        'code' in error &&
+        error.code === 'ER_DUP_ENTRY' &&
+        error.message.includes('uq_usuarios_rut')
+      ) {
+        throw new ConflictException('Ya existe un usuario con ese RUT.');
+      }
+      throw error;
+    }
   }
 
   private async buscarRol(nombre: RolUsuario): Promise<Rol> {
     const rol = await this.rolesRepo.findOneBy({ nombre });
 
     if (!rol) {
-      throw new BadRequestException(
-        `El rol ${nombre} no está configurado.`,
-      );
+      throw new BadRequestException(`El rol ${nombre} no está configurado.`);
     }
 
     return rol;
@@ -51,19 +67,19 @@ export class UsuariosService {
 
   async create(dto: CreateUsuarioDto) {
     if (await this.repo.existsBy({ email: dto.email })) {
-      throw new ConflictException(
-        'Ya existe un usuario con ese email.',
-      );
+      throw new ConflictException('Ya existe un usuario con ese email.');
     }
 
     const rol = await this.buscarRol(RolUsuario.CLIENTE);
 
-    const u = await this.repo.save(
+    const u = await this.guardar(
       this.repo.create({
         nombre: dto.nombre,
         apellido: dto.apellido,
         email: dto.email,
         telefono: dto.telefono,
+        rut: dto.rut,
+        fecha_nacimiento: dto.fechaNacimiento,
         password_hash: await argon2.hash(dto.password, {
           type: argon2.argon2id,
         }),
@@ -76,9 +92,7 @@ export class UsuariosService {
 
   async createAdmin(dto: CreateUsuarioAdminDto) {
     if (await this.repo.existsBy({ email: dto.email })) {
-      throw new ConflictException(
-        'Ya existe un usuario con ese email.',
-      );
+      throw new ConflictException('Ya existe un usuario con ese email.');
     }
 
     const rol = await this.buscarRol(dto.rol);
@@ -88,13 +102,15 @@ export class UsuariosService {
       apellido: dto.apellido,
       email: dto.email,
       telefono: dto.telefono,
+      rut: dto.rut,
+      fecha_nacimiento: dto.fechaNacimiento,
       password_hash: await argon2.hash(dto.password, {
         type: argon2.argon2id,
       }),
       rol,
     });
 
-    return this.publicUser(await this.repo.save(usuario));
+    return this.publicUser(await this.guardar(usuario));
   }
 
   async findAll() {
@@ -124,13 +140,17 @@ export class UsuariosService {
       usuario.telefono = dto.telefono;
     }
 
+    if (dto.rut !== undefined) usuario.rut = dto.rut;
+    if (dto.fechaNacimiento !== undefined)
+      usuario.fecha_nacimiento = dto.fechaNacimiento;
+
     if (dto.password !== undefined) {
       usuario.password_hash = await argon2.hash(dto.password, {
         type: argon2.argon2id,
       });
     }
 
-    return this.publicUser(await this.repo.save(usuario));
+    return this.publicUser(await this.guardar(usuario));
   }
 
   async update(id: number, dto: UpdateUsuarioDto) {
@@ -143,9 +163,7 @@ export class UsuariosService {
         id: Not(id),
       }))
     ) {
-      throw new ConflictException(
-        'Ya existe un usuario con ese email.',
-      );
+      throw new ConflictException('Ya existe un usuario con ese email.');
     }
 
     if (dto.nombre !== undefined) {
@@ -164,15 +182,18 @@ export class UsuariosService {
       u.telefono = dto.telefono;
     }
 
+    if (dto.rut !== undefined) u.rut = dto.rut;
+    if (dto.fechaNacimiento !== undefined)
+      u.fecha_nacimiento = dto.fechaNacimiento;
+
     if (dto.password !== undefined) {
       u.password_hash = await argon2.hash(dto.password, {
         type: argon2.argon2id,
       });
     }
 
-    return this.publicUser(await this.repo.save(u));
+    return this.publicUser(await this.guardar(u));
   }
-
 
   async asignarRol(id: number, nombreRol: RolUsuario) {
     const usuario = await this.buscar(id);
@@ -188,9 +209,8 @@ export class UsuariosService {
     usuario.rol = rol;
     usuario.rol_id = rol.id;
 
-    return this.publicUser(await this.repo.save(usuario));
+    return this.publicUser(await this.guardar(usuario));
   }
-
 
   async remove(id: number) {
     await this.repo.remove(await this.buscar(id));
