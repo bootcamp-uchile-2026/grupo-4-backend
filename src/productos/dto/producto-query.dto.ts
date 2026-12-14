@@ -7,11 +7,58 @@ import {
   IsString,
   Matches,
   Min,
+  Max,
+  IsIn,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { TipoConservacion } from '../enums/tipo-conservacion.enum';
 
+const ordenes = [
+  'valoracion',
+  'precio_asc',
+  'precio_desc',
+  'nombre_asc',
+  'nombre_desc',
+  'recientes',
+] as const;
+
 export class ProductoQueryDto {
+  @ApiPropertyOptional({
+    minimum: 1,
+    maximum: 2147483647,
+    description: 'Página desde 1. Si solo envías limite, se usa la primera.',
+  })
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt({ message: 'pagina debe ser un entero' })
+  @Min(1, { message: 'pagina debe ser mayor o igual a 1' })
+  @Max(2147483647, { message: 'pagina supera el máximo permitido' })
+  pagina?: number;
+
+  @ApiPropertyOptional({
+    minimum: 1,
+    maximum: 100,
+    description: 'Productos por página. Si solo envías pagina, se usan 9.',
+  })
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt({ message: 'limite debe ser un entero' })
+  @Min(1, { message: 'limite debe ser mayor o igual a 1' })
+  @Max(100, { message: 'limite no puede superar 100' })
+  limite?: number;
+
+  @ApiPropertyOptional({
+    type: String,
+    enum: [...ordenes],
+    description:
+      'Valoración de mayor a menor, precio con descuento, nombre o ID más reciente.',
+  })
+  @IsOptional()
+  @IsIn(ordenes, {
+    message: 'orden debe ser uno de los siguientes valores: $constraint1',
+  })
+  orden?: (typeof ordenes)[number];
+
   @ApiPropertyOptional({
     description: 'Busca productos cuyo nombre contenga el texto indicado',
     example: 'Mermelada',

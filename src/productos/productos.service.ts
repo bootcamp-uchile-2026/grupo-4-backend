@@ -13,6 +13,7 @@ import { Proveedor } from '../proveedores/entities/proveedor.entity';
 import { Imagen } from '../archivos/entities/imagen.entity';
 import { CreateProductoDto } from './dto/create-producto.dto';
 import { UpdateProductoDto } from './dto/update-producto.dto';
+import { ProductosPaginadosDto } from './dto/productos-paginados.dto';
 import { ProductoQueryDto } from './dto/producto-query.dto';
 import { ProductoResponseDto } from './dto/producto-response.dto';
 import { TipoConservacion } from './enums/tipo-conservacion.enum';
@@ -168,7 +169,9 @@ export class ProductosService {
     });
   }
 
-  async findAll(query: ProductoQueryDto): Promise<ProductoResponseDto[]> {
+  async findAll(
+    query: ProductoQueryDto,
+  ): Promise<ProductoResponseDto[] | ProductosPaginadosDto> {
     const qb = this.repository
       .createQueryBuilder('producto')
       .where('producto.activo = :activo', { activo: true });
@@ -241,9 +244,49 @@ export class ProductosService {
       );
     }
 
-    const productos = await qb.orderBy('producto.id', 'ASC').getMany();
+    switch (query.orden) {
+      case 'valoracion':
+        qb.addSelect(
+          '(SELECT COALESCE(AVG(r.estrellas), 0) FROM resenas r WHERE r.producto_id = producto.id)',
+          'promedioOrden',
+        ).orderBy('promedioOrden', 'DESC');
+        break;
+      case 'precio_asc':
+      case 'precio_desc':
+        qb.addSelect(
+          'ROUND(producto.precio * (100 - producto.descuento) / 100, 2)',
+          'precioFinal',
+        ).orderBy('precioFinal', query.orden === 'precio_asc' ? 'ASC' : 'DESC');
+        break;
+      case 'nombre_asc':
+      case 'nombre_desc':
+        qb.orderBy(
+          'producto.nombre',
+          query.orden === 'nombre_asc' ? 'ASC' : 'DESC',
+        );
+        break;
+    }
 
-    return this.toResponses(productos);
+    // El ID desempata para que las páginas tengan un orden estable.
+    qb.addOrderBy('producto.id', query.orden === 'recientes' ? 'DESC' : 'ASC');
+
+    if (query.pagina === undefined && query.limite === undefined) {
+      return this.toResponses(await qb.getMany());
+    }
+
+    const pagina = query.pagina ?? 1;
+    const limite = query.limite ?? 9;
+    const [productos, total] = await qb
+      .skip((pagina - 1) * limite)
+      .take(limite)
+      .getManyAndCount();
+    return {
+      productos: await this.toResponses(productos),
+      total,
+      pagina,
+      limite,
+      totalPaginas: Math.ceil(total / limite),
+    };
   }
 
   async findTopVentas(limite: number): Promise<ProductoResponseDto[]> {
