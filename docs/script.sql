@@ -1,3 +1,4 @@
+-- Esquema de referencia. Las migraciones de db/migrations administran la base de datos.
 CREATE TABLE roles (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(30) NOT NULL UNIQUE
@@ -18,7 +19,7 @@ CREATE TABLE usuarios (
     fecha_nacimiento DATE,
     UNIQUE INDEX uq_usuarios_rut (rut),
     password_hash VARCHAR(255) NOT NULL,
-    rol_id INT UNSIGNED NOT NULL DEFAULT 1,
+    rol_id INT UNSIGNED NOT NULL,
     email_verificado BOOLEAN NOT NULL DEFAULT FALSE,
     creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT FK_usuarios_roles

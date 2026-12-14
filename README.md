@@ -81,9 +81,11 @@ Edita `.env` antes de iniciar la aplicación. Las variables disponibles en la pl
 | `DB_USER` | Usuario de MySQL. |
 | `DB_PASSWORD` | Contraseña del usuario de MySQL. |
 | `DB_ROOT_PASSWORD` | Contraseña de `root` en el contenedor MySQL. |
-| `JWT_SECRET` | Clave secreta utilizada para firmar y verificar tokens JWT. |
+| `JWT_SECRET` | Clave de al menos 32 bytes para firmar y verificar tokens JWT. |
 | `ADMIN_EMAILS` | Correos de administradores iniciales, separados por comas. |
 | `ADMIN_PASSWORD` | Contraseña inicial de los administradores. |
+| `CORS_ORIGINS` | Orígenes web permitidos, separados por comas. |
+| `DOMAIN` | Dominio del certificado para la configuración opcional de HTTPS. |
 | `DOCKER_IMAGE` | Nombre y etiqueta de la imagen publicada en Docker Hub. |
 
 **Importante:** el archivo `.env` no debe subirse al repositorio. Mantén credenciales reales y secretos fuera del control de versiones. Los valores de `.env.example` son ejemplos y deben reemplazarse.
@@ -94,7 +96,7 @@ Las variables `ADMIN_EMAILS` y `ADMIN_PASSWORD` son necesarias para la migració
 
 ## 4. Ejecución en desarrollo
 
-**### 4.1. Con Docker Compose (recomendado)**
+### 4.1. Con Docker Compose (recomendado)
 
 Desde la raíz del proyecto:
 
@@ -129,11 +131,11 @@ docker compose -f compose.dev.yaml down -v
 docker compose -f compose.dev.yaml up -d --build
 ```
 
-`down -v` elimina el volumen de MySQL y **borra los datos de desarrollo**. No lo utilices si necesitas conservarlos.
+`down -v` **elimina los volúmenes de MySQL y de imágenes de desarrollo**. No lo utilices si necesitas conservarlos.
 
 La API queda disponible por defecto en `http://localhost:3000` y MySQL se publica únicamente en `127.0.0.1` mediante el puerto indicado en `DB_HOST_PORT`.
 
-**### 4.2. Ejecución local sin contenedor de API**
+### 4.2. Ejecución local sin contenedor de API
 
 Instala las dependencias:
 
@@ -141,12 +143,10 @@ Instala las dependencias:
 npm install
 ```
 
-Asegúrate de que MySQL esté disponible, de que las variables de `.env` sean correctas y de que el esquema esté migrado.
-
-Después ejecuta:
+Con MySQL disponible, carga las variables de conexión para el CLI de TypeORM. En Bash con Node.js 24 puedes usar el archivo local del proyecto sin imprimir las credenciales.
 
 ```bash
-npm run migration:run
+node --env-file=.env node_modules/typeorm/cli-ts-node-commonjs.js migration:run -d db/typeorm.config.ts
 npm run start:dev
 ```
 
@@ -162,16 +162,16 @@ El proyecto utiliza **TypeORM** con configuración en `db/typeorm.config.ts`.
 
 El esquema de la base de datos se administra mediante migraciones, siguiendo un enfoque **database-first**.
 
-**### Modelo de datos
+### Modelo de datos
 
 La documentación del esquema relacional se encuentra en:
 
 - [Modelo entidad-relación (MER)](docs/mer.md).
 - [Script SQL del esquema](docs/script.sql).
 
-El modelo debe mantenerse sincronizado con las migraciones de TypeORM y las entidades implementadas.
+El script SQL sirve como referencia. Para iniciar una base vacía utiliza las migraciones y evita ejecutar ambos mecanismos sobre el mismo esquema.
 
-### 5.1. Migraciones**
+### 5.1. Migraciones
 
 Las migraciones están en `db/migrations/` y permiten construir y modificar el esquema sin depender de la sincronización automática de entidades.
 
@@ -191,17 +191,17 @@ npm run migration:revert
 
 La generación de nuevas migraciones utiliza el script `migration:generate` y requiere indicar una ruta de salida según la modificación realizada.
 
-Entre las migraciones implementadas se incluyen:
+Las siete migraciones cubren el esquema inicial, los roles, los administradores, las imágenes, las categorías, los datos personales y la ubicación de proveedores. Para comprobar cuáles se aplicaron en desarrollo ejecuta:
 
-- Creación y evolución del esquema relacional.
-- Normalización de los roles de usuarios.
-- Creación de administradores iniciales.
+```bash
+docker compose -f compose.dev.yaml exec api npm run typeorm -- migration:show
+```
 
 TypeORM registra las migraciones ejecutadas en la tabla `migrations`, evitando volver a ejecutar las que ya fueron aplicadas.
 
-**### 5.2. Datos de desarrollo**
+### 5.2. Datos de desarrollo
 
-El archivo `db/seeds/datos-desarrollo.sql` contiene datos de prueba para una **base de desarrollo vacía**, incluidos usuarios de prueba, categorías, proveedores y productos.
+El archivo `db/seeds/datos-desarrollo.sql` contiene datos de prueba para una **base de desarrollo vacía**, incluidos usuarios, proveedores y productos. Las categorías iniciales se cargan mediante una migración.
 
 Después de iniciar los contenedores y confirmar que terminaron las migraciones, puede cargarse desde la raíz del proyecto:
 
@@ -215,7 +215,7 @@ Los usuarios incluidos en el seed son **exclusivos para pruebas**. Antes de depe
 
 **No cargues datos de desarrollo en producción.**
 
-**### 5.3. Administradores iniciales**
+### 5.3. Administradores iniciales
 
 Los administradores iniciales se crean mediante la migración de TypeORM `SeedInitialAdmins`.
 
@@ -261,7 +261,7 @@ En la creación de productos, un usuario **PROVEEDOR** no necesita indicar `prov
 
 Para **ADMIN**, `proveedorId` debe indicarse en la solicitud.
 
-**### 6.1. Normalización de roles**
+### 6.1. Normalización de roles
 
 Los roles se almacenan en una tabla independiente llamada `roles`.
 
@@ -279,7 +279,7 @@ La migración `NormalizeUserRoles` transforma el esquema anterior, reemplazando 
 
 Esta estructura permite mantener la integridad referencial y centralizar la definición de roles.
 
-**### 6.2. Endpoints de roles**
+### 6.2. Endpoints de roles
 
 La API dispone de los siguientes endpoints:
 
@@ -291,24 +291,55 @@ La API dispone de los siguientes endpoints:
 
 La modificación del rol de un usuario está restringida a usuarios autenticados con rol **ADMIN**.
 
-### 6.3. Gestión de imágenes
+### 6.3. Registro y perfil
 
-La API contempla la gestión de imágenes asociadas a productos y proveedores, incluyendo la asociación de múltiples imágenes a un mismo recurso.
+`POST /registro` requiere `nombre`, `apellido`, `email`, `telefono`, `rut`, `fechaNacimiento`, `password` y `confirmarPassword`. Se admiten teléfonos con prefijo `+562` o `+569` seguido de ocho dígitos. El RUT se valida mediante módulo 11 y se guarda sin puntos, con guion y dígito verificador en mayúscula. La fecha debe tener formato `AAAA-MM-DD` y no puede ser futura.
 
-- Los archivos se almacenan en el directorio `uploads/` del contenedor de la API.
-- Las referencias de las imágenes se almacenan en MySQL mediante TypeORM.
-- En producción, el volumen Docker `imagenes_prod` conserva los archivos al recrear el contenedor de la API.
-- Las rutas disponibles para cargar y consultar imágenes se documentan en Swagger.
+Inicia sesión con `POST /autenticacion/login` y envía el token en `Authorization: Bearer <token>`. Su duración configurada es de dos horas. Para consultar o editar el perfil utiliza `GET /usuarios/me` o `PATCH /usuarios/me`. La actualización admite campos parciales. La administración de usuarios por ID requiere el rol ADMIN.
 
-Para comprobar esta funcionalidad, utiliza los endpoints documentados y verifica tanto la respuesta HTTP como la persistencia de las referencias y los archivos.
+### 6.4. Productos, proveedores e imágenes
+
+Envía los datos de creación mediante `multipart/form-data`. Repite el campo `imagenes` por cada archivo. Se admiten hasta cinco archivos opcionales JPG, PNG o WEBP de hasta 1 MB cada uno. La primera imagen se marca como principal.
+
+| Operación | Campos y permisos |
+| --- | --- |
+| `POST /proveedores` | ADMIN registra nombre, descripción, datos del responsable y credenciales. Puede indicar `origen`, `comuna` y `region`. El RUT y la fecha de nacimiento corresponden a la cuenta asociada. |
+| `POST /productos` | ADMIN indica `proveedorId`. Para PROVEEDOR se usa su asociación. Se pueden enviar `stock` y `stockMinimo`, inicialmente cero si se omiten. |
+| `POST /productos/{id}/imagenes` y `POST /proveedores/{id}/imagenes` | Para agregar una imagen posterior, usa el campo `archivo`. ADMIN o el proveedor propietario pueden hacerlo. |
+
+Los archivos se guardan en `/app/uploads` dentro del contenedor y sus referencias en MySQL. Los volúmenes `imagenes_dev` e `imagenes_prod` conservan los archivos. Usa la ruta `/uploads/...` devuelta por la API sobre el origen del backend.
+
+### 6.5. Catálogo y stock
+
+`GET /productos` devuelve una lista de productos activos. Admite los filtros `nombre`, `categoriaId`, `proveedorId`, `precioMin`, `precioMax`, `tipoConservacion`, `tieneDescuento`, `disponible` y `destacado`. Los filtros de precio se aplican al precio base. El orden por precio considera el descuento.
+
+```http
+GET /productos?pagina=1&limite=9&orden=valoracion&disponible=true
+```
+
+Si envías `pagina` o `limite`, la respuesta contiene `productos`, `total`, `pagina`, `limite` y `totalPaginas`. El total incluye solo las coincidencias de los filtros. La primera página es 1 y el límite predeterminado es 9, con un máximo de 100. Una página fuera de rango devuelve una lista vacía con los totales.
+
+Puedes enviar solo `orden` y conservar la respuesta como lista. Se admiten `valoracion` de mayor a menor, `precio_asc`, `precio_desc`, `nombre_asc`, `nombre_desc` y `recientes` por ID descendente. El ID resuelve los empates.
+
+Consulta el inventario mediante `GET /stock/{productoId}`. ADMIN y el proveedor propietario pueden establecer cantidades con `POST /stock`, actualizarlas con `PATCH /stock/{productoId}` y poner cantidad y mínimo en cero con `DELETE /stock/{productoId}`. Para agotar un producto y conservar su mínimo envía `{"cantidad":0}` al PATCH de stock.
+
+### 6.6. Favoritos, destacados y reseñas
+
+| Operación | Comportamiento |
+| --- | --- |
+| `GET /usuarios/me/favoritos` | Devuelve un arreglo con los ID de los productos activos guardados por el usuario autenticado. |
+| `POST /usuarios/me/favoritos` | Recibe `{"productoId":8}`. Un duplicado devuelve 409. |
+| `DELETE /usuarios/me/favoritos/{productoId}` | Elimina la asociación propia y devuelve 204. |
+| `PATCH /productos/{id}` | Solo ADMIN puede cambiar `destacado`. Filtra la selección de la tienda con `GET /productos?destacado=true`. |
+| `GET /resenas` y `GET /resenas/{id}` | Consultas públicas. El listado admite filtros `productoId` y `clienteId`. |
+| `POST /resenas` | CLIENTE envía `productoId`, `titulo`, `estrellas` de 1 a 5 y, opcionalmente, `detalle`. El autor se obtiene del JWT. Solo se permite una reseña por cliente y producto activo. |
+| `PATCH /resenas/{id}` y `DELETE /resenas/{id}` | El autor puede editar y eliminar. ADMIN también puede eliminar. |
+
+El catálogo y el detalle de producto devuelven `valoracion` y `cantidadResenas`. Si no hay reseñas, ambos campos valen cero. El promedio se redondea a dos decimales.
 
 ## 7. Documentación de la API
 
-Con la aplicación iniciada, Swagger UI está disponible por defecto en:
-
-**http://localhost:3000/api**
-
-Si cambias `API_HOST_PORT`, ajusta el puerto de la URL.
+Abre [Swagger UI](http://localhost:3000/api) o consulta [OpenAPI en JSON](http://localhost:3000/api-json). Ajusta el puerto si cambiaste `API_HOST_PORT`. Las rutas del negocio parten de la raíz, por ejemplo [GET /productos](http://localhost:3000/productos).
 
 ### Swagger desplegado en AWS EC2
 
@@ -332,9 +363,9 @@ El repositorio contempla `compose.prod.yaml` para ejecutar una imagen publicada 
 
 La aplicación y MySQL se ejecutan en contenedores independientes, utilizando un volumen persistente para almacenar los datos de la base de datos.
 
-**### 8.1. Construir y publicar la imagen**
+### 8.1. Construir y publicar la imagen
 
-Inicia sesión en Docker Hub:
+Reemplaza `tu-usuario` por tu cuenta antes de ejecutar los comandos. Inicia sesión en Docker Hub:
 
 ```bash
 docker login
@@ -343,26 +374,26 @@ docker login
 Construye la imagen desde la raíz del proyecto, utilizando una etiqueta de versión:
 
 ```bash
-docker build -t camilocdh/lasobremesa:1.0.10 .
+docker build -t tu-usuario/lasobremesa:1.0.10 .
 ```
 
 Publica la imagen:
 
 ```bash
-docker push camilocdh/lasobremesa:1.0.10
+docker push tu-usuario/lasobremesa:1.0.10
 ```
 
-La versión `1.0.9` corresponde al versionado preparado para el Hito 3. Antes de publicar o desplegar, verifica que la imagen se haya construido desde el commit definitivo y que la etiqueta coincida con `package.json` y el tag de Git.
+Antes de publicar o desplegar, verifica que la imagen se haya construido desde el commit definitivo y que la etiqueta coincida con `package.json` y el tag de Git.
 
 Configura en `.env` la imagen que deseas desplegar:
 
 ```dotenv
-DOCKER_IMAGE=camilocdh/lasobremesa:1.0.10
+DOCKER_IMAGE=tu-usuario/lasobremesa:1.0.10
 ```
 
 Si el repositorio de Docker Hub es privado, el servidor de producción deberá contar con la autenticación correspondiente.
 
-**### 8.2. Iniciar los servicios**
+### 8.2. Iniciar los servicios
 
 En el servidor de producción, con Docker y Docker Compose instalados, configura los archivos:
 
@@ -403,7 +434,7 @@ docker compose -f compose.prod.yaml down
 
 La configuración de producción no publica el puerto de MySQL en el host. La API y la base de datos se comunican mediante la red interna creada por Docker Compose.
 
-**### 8.3. Migraciones en producción**
+### 8.3. Migraciones en producción
 
 El servicio `api` ejecuta automáticamente las migraciones pendientes antes de iniciar NestJS.
 
@@ -440,7 +471,7 @@ El servicio MySQL utiliza el volumen persistente `mysql_prod_data`, por lo que a
 
 Antes de ejecutar migraciones que modifiquen estructuras o datos existentes, se recomienda contar con un respaldo de la base de datos.
 
-**### 8.4. Verificación del despliegue**
+### 8.4. Verificación del despliegue
 
 Después de actualizar la aplicación, comprueba el estado de los contenedores:
 
@@ -520,14 +551,14 @@ El equipo utiliza **Git y GitHub** con ramas y Pull Requests.
 
 - `main`: rama principal del proyecto.
 - `develop`: rama de integración.
-- Ramas de trabajo: `feat/`, `fix/`, `docs/` y `chore/`, según la tarea.
+- Ramas de trabajo: `feature/`, `fix/`, `docs/` y `chore/`, según la tarea.
 
 Flujo habitual:
 
 1. Actualizar `develop` desde el remoto.
 2. Crear una rama específica para la tarea.
 3. Implementar y verificar los cambios.
-4. Registrar commits descriptivos en español.
+4. Registrar commits en español con verbo en infinitivo y prefijo `feat:`, `fix:`, `docs:` o `chore:` según corresponda.
 5. Publicar la rama y abrir un Pull Request hacia `develop`.
 6. Revisar y resolver observaciones antes de integrar.
 
@@ -535,21 +566,9 @@ No se deben incorporar cambios directamente a ramas protegidas fuera del proceso
 
 ## 11. Estado del proyecto
 
-LaSobremesa continúa en desarrollo.
+El backend incluye registro y perfil, autenticación JWT, administración por roles, productos, categorías, proveedores, imágenes, inventario, favoritos personales, destacados de tienda y reseñas. El catálogo admite filtros, ordenamiento y paginación opcional.
 
-Actualmente cuenta con una estructura modular, persistencia mediante MySQL 8 y TypeORM, migraciones, autenticación JWT y autorización por roles y propiedad para la gestión de productos.
-
-El esquema de roles se encuentra normalizado mediante una tabla independiente y los administradores iniciales se crean a través de una migración.
-
-El proyecto también dispone de configuraciones Docker Compose diferenciadas para desarrollo y producción, con ejecución automática de migraciones antes del inicio de la API.
-
-### Alcance funcional
-
-Entre los componentes desarrollados se encuentran la gestión de productos, proveedores y categorías; la autenticación y autorización de usuarios; la administración de roles; y la gestión de imágenes. El alcance concreto de cada endpoint puede consultarse en Swagger.
-
-Los módulos de carrito, pedidos, checkout, favoritos, reseñas y suscripciones forman parte de la estructura del proyecto, pero **no deben considerarse flujos de comercio electrónico completos** sin verificar sus operaciones y su persistencia. Algunos endpoints pueden mantener respuestas simuladas o implementaciones parciales.
-
-Los módulos del proyecto evolucionan de forma incremental; la presencia de un módulo en el repositorio no implica que todas sus funcionalidades estén terminadas o validadas.
+Queda por verificar la integración completa de carrito, pedidos, checkout, historial y suscripciones en la versión final del equipo. La revisión de recuperación de contraseña, verificación de correo, HTTPS, rotación de logs y despliegue forma parte del cierre técnico. Antes de la entrega, contrasta el estado con el backlog y la versión desplegada.
 
 ## 12. Contacto
 

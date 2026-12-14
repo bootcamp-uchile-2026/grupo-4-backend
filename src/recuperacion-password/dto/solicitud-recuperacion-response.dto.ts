@@ -8,7 +8,7 @@ export class SolicitudRecuperacionResponseDto {
   id: string;
 
   @ApiProperty({
-    example: 'camilo@example.com',
+    example: 'ana.torres@example.com',
     description: 'Correo electrónico de la cuenta',
   })
   email: string;

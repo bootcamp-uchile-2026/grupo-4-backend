@@ -1,18 +1,18 @@
 # Modelo entidad-relación — LaSobremesa
 
-Modelo relacional de LaSobremesa. El diagrama refleja el esquema definido en `script.sql` y las modificaciones aplicadas mediante migraciones TypeORM, incluyendo la normalización de roles y la gestión de imágenes de productos y proveedores.
+Modelo relacional de LaSobremesa. El diagrama refleja el esquema definido en `script.sql` y las modificaciones aplicadas mediante migraciones TypeORM, incluidos los datos de registro, la ubicación de proveedores y la gestión de imágenes.
 
 ```mermaid
 erDiagram
     roles {
         INT id PK
-        VARCHAR_30 nombre
+        VARCHAR_30 nombre UK
     }
     usuarios {
         INT id PK
         VARCHAR_100 nombre
         VARCHAR_100 apellido
-        VARCHAR_190 email
+        VARCHAR_190 email UK
         VARCHAR_30 telefono
         VARCHAR_10 rut UK
         DATE fecha_nacimiento
@@ -23,18 +23,18 @@ erDiagram
     }
     categorias {
         INT id PK
-        VARCHAR_120 nombre
+        VARCHAR_120 nombre UK
     }
     proveedores {
         INT id PK
         VARCHAR_150 nombre
         TEXT descripcion
-        VARCHAR_190 email
+        VARCHAR_190 email UK
         VARCHAR_30 telefono
         VARCHAR_150 origen
         VARCHAR_100 comuna
         VARCHAR_100 region
-        INT usuario_id FK
+        INT usuario_id FK, UK
     }
     productos {
         INT id PK
@@ -79,7 +79,7 @@ erDiagram
     }
     carritos {
         INT id PK
-        INT usuario_id FK
+        INT usuario_id FK, UK
         TIMESTAMP creado_en
     }
     carrito_items {
@@ -90,7 +90,7 @@ erDiagram
     }
     metodos_entrega {
         INT id PK
-        VARCHAR_120 nombre
+        VARCHAR_120 nombre UK
         DECIMAL_12_2 precio
     }
     pedidos {
@@ -119,11 +119,11 @@ erDiagram
     }
     zonas_despacho {
         INT id PK
-        VARCHAR_120 nombre
+        VARCHAR_120 nombre UK
     }
     despachos {
         INT id PK
-        INT pedido_id FK
+        INT pedido_id FK, UK
         INT zona_id FK
         VARCHAR_40 estado
         VARCHAR_120 codigo_seguimiento
@@ -188,7 +188,7 @@ erDiagram
     }
     datos_facturacion {
         INT id PK
-        INT pedido_id FK
+        INT pedido_id FK, UK
         VARCHAR_180 razon_social
         VARCHAR_20 rut
         VARCHAR_180 giro
@@ -203,7 +203,7 @@ erDiagram
     }
 
     roles ||--o{ usuarios : "rol_id"
-    usuarios ||--o| proveedores : "usuario_id"
+    usuarios |o--o| proveedores : "usuario_id"
     categorias ||--o{ productos : "categoria_id"
     proveedores ||--o{ productos : "proveedor_id"
     productos |o--o{ imagenes : "producto_id"
@@ -214,12 +214,12 @@ erDiagram
     productos ||--o{ carrito_items : "producto_id"
     usuarios ||--o{ pedidos : "usuario_id"
     direcciones ||--o{ pedidos : "direccion_id"
-    metodos_entrega ||--o{ pedidos : "metodo_entrega_id"
+    metodos_entrega |o--o{ pedidos : "metodo_entrega_id"
     pedidos ||--o{ pedido_items : "pedido_id"
     productos ||--o{ pedido_items : "producto_id"
     pedidos ||--o{ historial_estados_pedido : "pedido_id"
     pedidos ||--o| despachos : "pedido_id"
-    zonas_despacho ||--o{ despachos : "zona_id"
+    zonas_despacho |o--o{ despachos : "zona_id"
     despachos ||--o{ seguimientos_despacho : "despacho_id"
     usuarios ||--o{ resenas : "usuario_id"
     productos ||--o{ resenas : "producto_id"
@@ -231,10 +231,21 @@ erDiagram
     suscripciones ||--o{ suscripciones_usuarios : "suscripcion_id"
     usuarios ||--o{ metodos_pago : "usuario_id"
     pedidos ||--o{ pagos : "pedido_id"
-    metodos_pago ||--o{ pagos : "metodo_pago_id"
+    metodos_pago |o--o{ pagos : "metodo_pago_id"
     pedidos ||--o| datos_facturacion : "pedido_id"
     usuarios ||--o{ tokens_recuperacion : "usuario_id"
 ```
+
+## Correspondencia con la API
+
+| Tabla y columnas | Uso |
+| --- | --- |
+| `usuarios.rut`, `fecha_nacimiento` | El registro exige ambos datos. Las cuentas anteriores pueden conservar valores nulos. El RUT normalizado es único. |
+| `proveedores.origen`, `comuna`, `region` | Ubicación opcional del productor. |
+| `productos.stock_cantidad`, `stock_minimo` | La API devuelve `stock` y calcula `disponible` cuando la cantidad es mayor que cero. El mínimo es un umbral de inventario. |
+| `productos.favorito` | La API lo presenta como `destacado`. Solo el administrador cambia esta selección de la tienda. |
+| `favoritos` | La clave compuesta impide que un usuario repita un producto en su lista. |
+| `resenas` | El par usuario y producto es único. Se calculan `valoracion` y `cantidadResenas` a partir de estrellas enteras del 1 al 5. |
 
 ## Convenciones
 
@@ -244,14 +255,11 @@ erDiagram
 - Un rol puede estar asociado a múltiples usuarios, pero cada usuario tiene exactamente un rol.
 - `roles.nombre` tiene una restricción de unicidad.
 - `carrito_items` y `pedido_items` representan los productos asociados a carritos y pedidos.
-- `favoritos` representa favoritos por usuario y utiliza una clave primaria compuesta.
-- `productos.favorito` indica si la tienda destaca un producto; es independiente de la tabla `favoritos`.
 - `suscripcion_productos` utiliza una clave primaria compuesta.
 - Los métodos de pago almacenan referencias tokenizadas; no se guarda el CVV.
-- `resenas.estrellas` permite calcular la valoración promedio de cada producto.
 - `imagenes` almacena las rutas y los metadatos de las imágenes asociadas a productos y proveedores.
 - Un producto o proveedor puede tener múltiples imágenes.
 - Cada imagen pertenece exclusivamente a un producto o a un proveedor, mediante la restricción `CHK_imagenes_propietario`.
-- `imagenes.es_principal` identifica la imagen destacada. La aplicación controla que exista como máximo una imagen principal por producto.
+- `imagenes.es_principal` identifica la imagen destacada. La aplicación controla que exista como máximo una imagen principal por producto o proveedor.
 - Los archivos físicos se almacenan en `/uploads`, utilizando volúmenes persistentes de Docker.
 - Las cardinalidades representan las restricciones SQL, no necesariamente todas las reglas de negocio.
