@@ -78,6 +78,15 @@ export class ProductoResponseDto {
   })
   precioDescuento: number;
 
+  @ApiProperty({ example: 15, minimum: 0 })
+  stock: number;
+
+  @ApiProperty({
+    example: true,
+    description: 'Hay al menos una unidad en stock',
+  })
+  disponible: boolean;
+
   @ApiProperty({
     type: () => ImagenResponseDto,
     isArray: true,

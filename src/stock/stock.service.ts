@@ -1,10 +1,14 @@
 import {
   Injectable,
+  ForbiddenException,
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { Proveedor } from '../proveedores/entities/proveedor.entity';
+import type { JwtPayload } from '../autenticacion/guards/auth.guard';
+import { RolUsuario } from '../usuarios/enums/rol-usuario.enum';
 import { Producto } from '../productos/entities/producto.entity';
 import { CreateStockDto } from './dto/create-stock.dto';
 import { UpdateStockDto } from './dto/update-stock.dto';
@@ -24,35 +28,50 @@ export class StockService {
     };
   }
   private async buscar(productoId: number): Promise<Producto> {
-    const p = await this.productos.findOneBy({ id: productoId });
+    const p = await this.productos.findOneBy({ id: productoId, activo: true });
     if (!p) throw new NotFoundException('Producto no encontrado.');
     return p;
   }
   async findOne(productoId: number) {
     return this.response(await this.buscar(productoId));
   }
-  async create(dto: CreateStockDto) {
-    // El stock es parte de productos; no se crea una segunda fila ni una tabla stock.
-    const p = await this.buscar(dto.productoId);
-    p.stock_cantidad = dto.cantidad;
-    p.stock_minimo = dto.stockMinimo;
-    return this.response(await this.productos.save(p));
+  async create(dto: CreateStockDto, usuario: JwtPayload) {
+    return this.update(dto.productoId, dto, usuario);
   }
-  async update(productoId: number, dto: UpdateStockDto) {
-    if (dto.productoId !== undefined && dto.productoId !== productoId)
+
+  async update(productoId: number, dto: UpdateStockDto, usuario: JwtPayload) {
+    if (dto.productoId !== undefined && dto.productoId !== productoId) {
       throw new BadRequestException(
         'No se puede reasignar el stock a otro producto.',
       );
-    const p = await this.buscar(productoId);
-    if (dto.cantidad !== undefined) p.stock_cantidad = dto.cantidad;
-    if (dto.stockMinimo !== undefined) p.stock_minimo = dto.stockMinimo;
-    return this.response(await this.productos.save(p));
+    }
+    return this.productos.manager.transaction(async (manager) => {
+      const repo = manager.getRepository(Producto);
+      const p = await repo.findOne({
+        where: { id: productoId, activo: true },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!p) throw new NotFoundException('Producto no encontrado.');
+      if (usuario.role !== RolUsuario.ADMIN) {
+        if (
+          usuario.role !== RolUsuario.PROVEEDOR ||
+          !(await manager.getRepository(Proveedor).existsBy({
+            id: p.proveedor_id,
+            usuario_id: usuario.sub,
+          }))
+        ) {
+          throw new ForbiddenException(
+            'No tienes permisos para modificar este stock.',
+          );
+        }
+      }
+      if (dto.cantidad !== undefined) p.stock_cantidad = dto.cantidad;
+      if (dto.stockMinimo !== undefined) p.stock_minimo = dto.stockMinimo;
+      return this.response(await repo.save(p));
+    });
   }
-  async remove(productoId: number): Promise<void> {
-    // No hay tabla stock: eliminar su registro equivale a poner ambas cantidades en cero.
-    const p = await this.buscar(productoId);
-    p.stock_cantidad = 0;
-    p.stock_minimo = 0;
-    await this.productos.save(p);
+
+  async remove(productoId: number, usuario: JwtPayload): Promise<void> {
+    await this.update(productoId, { cantidad: 0, stockMinimo: 0 }, usuario);
   }
 }
