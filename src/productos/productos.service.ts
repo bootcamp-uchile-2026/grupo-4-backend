@@ -71,7 +71,11 @@ export class ProductosService {
     }
   }
 
-  private toResponse(producto: Producto, valoracion = 0): ProductoResponseDto {
+  private toResponse(
+    producto: Producto,
+    valoracion = 0,
+    cantidadResenas = 0,
+  ): ProductoResponseDto {
     const precio = Number(producto.precio);
     const descuento = Number(producto.descuento);
 
@@ -97,6 +101,7 @@ export class ProductosService {
       tipoConservacion: (producto.tipo_conservacion ??
         TipoConservacion.AMBIENTE) as TipoConservacion,
       valoracion,
+      cantidadResenas,
       stock: producto.stock_cantidad,
       disponible: producto.stock_cantidad > 0,
       destacado: producto.favorito,
@@ -138,24 +143,29 @@ export class ProductosService {
       .createQueryBuilder()
       .select('resena.producto_id', 'productoId')
       .addSelect('AVG(resena.estrellas)', 'promedio')
+      .addSelect('COUNT(*)', 'cantidad')
       .from('resenas', 'resena')
       .where('resena.producto_id IN (:...ids)', { ids })
       .groupBy('resena.producto_id')
       .getRawMany<{
         productoId: number;
         promedio: string;
+        cantidad: string;
       }>();
 
-    const promedios = new Map(
-      valoraciones.map((item) => [
-        Number(item.productoId),
-        Math.round(Number(item.promedio) * 100) / 100,
-      ]),
+    const porProducto = new Map(
+      valoraciones.map((item) => [Number(item.productoId), item]),
     );
 
-    return productos.map((producto) =>
-      this.toResponse(producto, promedios.get(producto.id) ?? 0),
-    );
+    return productos.map((producto) => {
+      const fila = porProducto.get(producto.id);
+      if (!fila) return this.toResponse(producto);
+      return this.toResponse(
+        producto,
+        Math.round(Number(fila.promedio) * 100) / 100,
+        Number(fila.cantidad),
+      );
+    });
   }
 
   async findAll(query: ProductoQueryDto): Promise<ProductoResponseDto[]> {

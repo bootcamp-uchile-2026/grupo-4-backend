@@ -110,6 +110,13 @@ export class ProductoResponseDto {
   valoracion: number;
 
   @ApiProperty({
+    example: 2,
+    minimum: 0,
+    description: 'Número de reseñas del producto',
+  })
+  cantidadResenas: number;
+
+  @ApiProperty({
     example: false,
     description: 'Indica si la tienda destaca el producto',
   })
