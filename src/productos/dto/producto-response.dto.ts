@@ -111,8 +111,7 @@ export class ProductoResponseDto {
 
   @ApiProperty({
     example: false,
-    description:
-      'Indica si el producto está destacado como favorito de la tienda',
+    description: 'Indica si la tienda destaca el producto',
   })
-  favorito: boolean;
+  destacado: boolean;
 }

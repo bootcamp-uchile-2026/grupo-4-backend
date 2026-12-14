@@ -139,7 +139,7 @@ export class CreateProductoDto {
 
   @ApiPropertyOptional({
     example: false,
-    description: 'Indica si el producto está destacado por la tienda',
+    description: 'Solo ADMIN puede destacar productos en la tienda',
   })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) => {
@@ -148,9 +148,9 @@ export class CreateProductoDto {
     return value;
   })
   @IsBoolean({
-    message: 'favorito debe ser un booleano',
+    message: 'destacado debe ser un booleano',
   })
-  favorito?: boolean;
+  destacado?: boolean;
 
   @ApiPropertyOptional({
     example: 15,
