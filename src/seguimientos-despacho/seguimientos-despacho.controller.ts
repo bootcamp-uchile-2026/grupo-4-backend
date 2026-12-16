@@ -9,8 +9,24 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
-import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { Roles } from '../autenticacion/decorators/roles.decorator';
+import { AuthGuard } from '../autenticacion/guards/auth.guard';
+import { RolesGuard } from '../autenticacion/guards/roles.guard';
+import {
+  ActorActual,
+  TODOS_LOS_ROLES,
+} from '../common/decorators/actor.decorator';
+import type { Actor } from '../common/decorators/actor.decorator';
+import { RolUsuario } from '../usuarios/enums/rol-usuario.enum';
 import { CreateSeguimientoDespachoDto } from './dto/create-seguimiento-despacho.dto';
 import { SeguimientoDespachoQueryDto } from './dto/seguimiento-despacho-query.dto';
 import { SeguimientoDespachoResponseDto } from './dto/seguimiento-despacho-response.dto';
@@ -18,7 +34,16 @@ import { UpdateSeguimientoDespachoDto } from './dto/update-seguimiento-despacho.
 import { SeguimientosDespachoService } from './seguimientos-despacho.service';
 
 @ApiTags('Seguimiento de despacho')
+@ApiBearerAuth()
+@UseGuards(AuthGuard, RolesGuard)
+@Roles(RolUsuario.ADMIN)
 @Controller('seguimientos-despacho')
+@ApiResponse({ status: 401, description: 'No autenticado.' })
+@ApiResponse({ status: 403, description: 'No tienes permisos.' })
+@ApiResponse({
+  status: 404,
+  description: 'Despacho o seguimiento no encontrado.',
+})
 export class SeguimientosDespachoController {
   constructor(
     private readonly seguimientosDespachoService: SeguimientosDespachoService,
@@ -27,7 +52,7 @@ export class SeguimientosDespachoController {
   @ApiOperation({
     summary: 'Registrar avance de un despacho',
     description:
-      'Agrega un avance al seguimiento de un despacho. La fecha la pone el servidor.',
+      'Solo ADMIN. Agrega un avance al seguimiento de un despacho; la fecha la pone el servidor. El despacho y su pedido avanzan al estado que implica el avance.',
   })
   @ApiResponse({
     status: 201,
@@ -38,12 +63,19 @@ export class SeguimientosDespachoController {
     status: 400,
     description: 'Los datos del seguimiento no son válidos.',
   })
+  @ApiResponse({
+    status: 409,
+    description:
+      'El despacho está cancelado/entregado o su pedido no está confirmado.',
+  })
   @Post()
   create(
     @Body() createSeguimientoDespachoDto: CreateSeguimientoDespachoDto,
+    @ActorActual() actor: Actor,
   ): Promise<SeguimientoDespachoResponseDto> {
     return this.seguimientosDespachoService.create(
       createSeguimientoDespachoDto,
+      actor,
     );
   }
 
@@ -62,11 +94,13 @@ export class SeguimientosDespachoController {
     status: 400,
     description: 'Los parámetros de búsqueda no son válidos.',
   })
+  @Roles(...TODOS_LOS_ROLES)
   @Get()
   findAll(
     @Query() query: SeguimientoDespachoQueryDto,
+    @ActorActual() actor: Actor,
   ): Promise<SeguimientoDespachoResponseDto[]> {
-    return this.seguimientosDespachoService.findAll(query);
+    return this.seguimientosDespachoService.findAll(query, actor);
   }
 
   @ApiOperation({
@@ -92,11 +126,13 @@ export class SeguimientosDespachoController {
     status: 404,
     description: 'Seguimiento no encontrado.',
   })
+  @Roles(...TODOS_LOS_ROLES)
   @Get(':id')
   findOne(
     @Param('id', ParseIntPipe) id: number,
+    @ActorActual() actor: Actor,
   ): Promise<SeguimientoDespachoResponseDto> {
-    return this.seguimientosDespachoService.findOne(id);
+    return this.seguimientosDespachoService.findOne(id, actor);
   }
 
   @ApiOperation({
@@ -127,10 +163,12 @@ export class SeguimientosDespachoController {
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateSeguimientoDespachoDto: UpdateSeguimientoDespachoDto,
+    @ActorActual() actor: Actor,
   ): Promise<SeguimientoDespachoResponseDto> {
     return this.seguimientosDespachoService.update(
       id,
       updateSeguimientoDespachoDto,
+      actor,
     );
   }
 
@@ -158,7 +196,10 @@ export class SeguimientosDespachoController {
   })
   @HttpCode(204)
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
-    return this.seguimientosDespachoService.remove(id);
+  remove(
+    @Param('id', ParseIntPipe) id: number,
+    @ActorActual() actor: Actor,
+  ): Promise<void> {
+    return this.seguimientosDespachoService.remove(id, actor);
   }
 }

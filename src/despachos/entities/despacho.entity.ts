@@ -1,15 +1,13 @@
 import {
   Column,
   Entity,
-  PrimaryColumn,
   PrimaryGeneratedColumn,
   ManyToOne,
   JoinColumn,
-  Unique,
-  Check,
 } from 'typeorm';
 import { Pedido } from '../../pedidos/entities/pedido.entity';
 import { ZonaDespacho } from '../../zonas-despacho/entities/zona-despacho.entity';
+import { EstadoDespacho } from '../enums/estado-despacho.enum';
 
 @Entity('despachos')
 export class Despacho {
@@ -23,10 +21,14 @@ export class Despacho {
   zona_id?: number | null;
 
   @Column({ type: 'varchar', length: 40, nullable: false })
-  estado!: string;
+  estado!: EstadoDespacho;
 
   @Column({ type: 'varchar', length: 120, nullable: true })
   codigo_seguimiento?: string | null;
+
+  /** Fecha prometida al cliente (YYYY-MM-DD). */
+  @Column({ type: 'date', nullable: true })
+  fecha_estimada_entrega?: string | null;
 
   @ManyToOne(() => Pedido, { nullable: false, onDelete: 'NO ACTION' })
   @JoinColumn({ name: 'pedido_id', referencedColumnName: 'id' })

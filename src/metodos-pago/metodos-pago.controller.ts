@@ -7,20 +7,30 @@ import {
   Param,
   ParseIntPipe,
   Delete,
+  UseGuards,
 } from '@nestjs/common';
 import { MetodosPagoService } from './metodos-pago.service';
 import { CreateMetodoPagoDto } from './dto/create-metodos-pago.dto';
 import { UpdateMetodoPagoDto } from './dto/update-metodos-pago.dto';
 import {
+  ApiBearerAuth,
   ApiTags,
   ApiOkResponse,
   ApiCreatedResponse,
   ApiOperation,
+  ApiResponse,
 } from '@nestjs/swagger';
+import { AuthGuard } from '../autenticacion/guards/auth.guard';
+import { ActorActual } from '../common/decorators/actor.decorator';
+import type { Actor } from '../common/decorators/actor.decorator';
 import { MetodoPagoResponseDto } from './dto/response-metodos-pago.dto';
 
 @ApiTags('Métodos de pago')
+@ApiBearerAuth()
+@UseGuards(AuthGuard)
 @Controller('metodos-pago')
+@ApiResponse({ status: 401, description: 'No autenticado.' })
+@ApiResponse({ status: 404, description: 'Método de pago no encontrado.' })
 export class MetodosPagoController {
   constructor(private readonly metodosPagoService: MetodosPagoService) {}
 
@@ -32,8 +42,8 @@ export class MetodosPagoController {
     description: 'Mis métodos de pago',
   })
   @Get()
-  findAll() {
-    return this.metodosPagoService.findAll();
+  findAll(@ActorActual() actor: Actor) {
+    return this.metodosPagoService.findAll(actor.id);
   }
 
   @ApiOperation({
@@ -44,8 +54,8 @@ export class MetodosPagoController {
     description: 'Método de pago predeterminado',
   })
   @Get('predeterminado')
-  findPredeterminado() {
-    return this.metodosPagoService.findPredeterminado();
+  findPredeterminado(@ActorActual() actor: Actor) {
+    return this.metodosPagoService.findPredeterminado(actor.id);
   }
 
   @ApiOperation({
@@ -56,8 +66,8 @@ export class MetodosPagoController {
     description: 'Método de pago encontrado',
   })
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.metodosPagoService.findOne(id);
+  findOne(@Param('id', ParseIntPipe) id: number, @ActorActual() actor: Actor) {
+    return this.metodosPagoService.findOne(actor.id, id);
   }
 
   @ApiOperation({
@@ -68,8 +78,16 @@ export class MetodosPagoController {
     description: 'Método de pago creado',
   })
   @Post()
-  create(@Body() createMetodosPagoDto: CreateMetodoPagoDto) {
-    return this.metodosPagoService.create(createMetodosPagoDto);
+  @ApiResponse({
+    status: 400,
+    description: 'El token de la tarjeta no es válido o expiró.',
+  })
+  @ApiResponse({ status: 409, description: 'El token ya fue utilizado.' })
+  create(
+    @Body() createMetodosPagoDto: CreateMetodoPagoDto,
+    @ActorActual() actor: Actor,
+  ) {
+    return this.metodosPagoService.create(actor.id, createMetodosPagoDto);
   }
 
   // Ruta fija antes de PATCH(':id')
@@ -81,8 +99,14 @@ export class MetodosPagoController {
     description: 'Método de pago predeterminado actualizado',
   })
   @Patch('predeterminado')
-  updatePredeterminado(@Body() updateMetodosPagoDto: UpdateMetodoPagoDto) {
-    return this.metodosPagoService.updatePredeterminado(updateMetodosPagoDto);
+  updatePredeterminado(
+    @Body() updateMetodosPagoDto: UpdateMetodoPagoDto,
+    @ActorActual() actor: Actor,
+  ) {
+    return this.metodosPagoService.updatePredeterminado(
+      actor.id,
+      updateMetodosPagoDto,
+    );
   }
 
   @ApiOperation({
@@ -96,8 +120,9 @@ export class MetodosPagoController {
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateMetodosPagoDto: UpdateMetodoPagoDto,
+    @ActorActual() actor: Actor,
   ) {
-    return this.metodosPagoService.update(id, updateMetodosPagoDto);
+    return this.metodosPagoService.update(actor.id, id, updateMetodosPagoDto);
   }
 
   @ApiOperation({
@@ -108,7 +133,7 @@ export class MetodosPagoController {
     description: 'Método de pago eliminado',
   })
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.metodosPagoService.remove(id);
+  remove(@Param('id', ParseIntPipe) id: number, @ActorActual() actor: Actor) {
+    return this.metodosPagoService.remove(actor.id, id);
   }
 }

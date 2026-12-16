@@ -5,7 +5,6 @@ import {
   IsArray,
   IsInt,
   IsPositive,
-  Min,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -14,21 +13,40 @@ export class CreatePedidoDto {
   @ApiProperty({
     example: 1,
     minimum: 1,
-    description: 'Identificador del usuario que realiza el pedido',
+    description: 'Identificador del usuario para quien se crea el pedido',
   })
-  @Type(() => Number) // Transformar el valor a número
-  @IsInt({ message: 'usuarioId debe ser un número entero' }) // Validar que sea un número entero
-  @IsPositive({ message: 'usuarioId debe ser mayor que 0' }) // Validar que sea un número positivo
-  @Min(1, { message: 'usuarioId debe ser al menos 1' }) // Validar que sea al menos 1
+  @Type(() => Number)
+  @IsInt({ message: 'usuarioId debe ser un número entero' })
+  @IsPositive({ message: 'usuarioId debe ser mayor que 0' })
   usuarioId: number;
+
+  @ApiProperty({
+    example: 1,
+    minimum: 1,
+    description: 'Dirección de despacho (debe pertenecer al usuario)',
+  })
+  @Type(() => Number)
+  @IsInt({ message: 'direccionId debe ser un número entero' })
+  @IsPositive({ message: 'direccionId debe ser mayor que 0' })
+  direccionId: number;
+
+  @ApiProperty({
+    example: 1,
+    minimum: 1,
+    description: 'Método de entrega elegido',
+  })
+  @Type(() => Number)
+  @IsInt({ message: 'metodoEntregaId debe ser un número entero' })
+  @IsPositive({ message: 'metodoEntregaId debe ser mayor que 0' })
+  metodoEntregaId: number;
 
   @ApiProperty({
     type: () => [CreatePedidoItemDto],
     description: 'Productos incluidos en el pedido',
   })
-  @IsArray({ message: 'items debe ser un arreglo' }) // Validar que sea un arreglo
-  @ArrayNotEmpty({ message: 'el pedido debe incluir al menos un producto' }) // Validar que no esté vacío
-  @ValidateNested({ each: true }) // Validar cada elemento del arreglo
-  @Type(() => CreatePedidoItemDto) // Transformar cada elemento a CreatePedidoItemDto
+  @IsArray({ message: 'items debe ser un arreglo' })
+  @ArrayNotEmpty({ message: 'el pedido debe incluir al menos un producto' })
+  @ValidateNested({ each: true })
+  @Type(() => CreatePedidoItemDto)
   items: CreatePedidoItemDto[];
 }
