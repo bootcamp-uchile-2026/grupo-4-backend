@@ -29,11 +29,4 @@ export class DatoDespachoResponseDto extends DireccionResponseDto {
     description: 'Indicaciones para el repartidor',
   })
   instrucciones: string | null;
-
-  @ApiProperty({
-    example: false,
-    nullable: true,
-    description: 'Indica si es la dirección predeterminada',
-  })
-  esPredeterminado: boolean | null;
 }
