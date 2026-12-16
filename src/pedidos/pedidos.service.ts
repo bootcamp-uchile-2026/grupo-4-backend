@@ -31,7 +31,6 @@ import { ESTADO_PEDIDO_A_DB, estadoDesdeDb } from './enums/estado-pedido.enum';
 import { buscarPedidoAccesible } from './pedido-acceso.helper';
 import { problemaDisponibilidad } from './disponibilidad.helper';
 
-
 /** Datos para crear un pedido dentro de una transacción. */
 export interface EntradaPedido {
   usuarioId: number;

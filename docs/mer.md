@@ -1,6 +1,6 @@
 # Modelo entidad-relación — LaSobremesa
 
-Modelo relacional de LaSobremesa. El diagrama refleja el esquema definido en `script.sql` y las modificaciones aplicadas mediante migraciones TypeORM, incluidos los datos de registro, la ubicación de proveedores y la gestión de imágenes.
+Modelo relacional de LaSobremesa. El diagrama refleja el esquema definido en `script.sql` y las modificaciones aplicadas mediante migraciones TypeORM, incluidos los datos de registro, la ubicación de proveedores, las imágenes, los pagos y el seguimiento de pedidos.
 
 ```mermaid
 erDiagram
@@ -66,6 +66,8 @@ erDiagram
     }
     direcciones {
         INT id PK
+        VARCHAR_50 alias
+        BOOLEAN activa
         INT usuario_id FK
         VARCHAR_150 nombre_receptor
         VARCHAR_30 telefono
@@ -90,11 +92,20 @@ erDiagram
     }
     metodos_entrega {
         INT id PK
+        VARCHAR_255 descripcion
+        VARCHAR_30 tipo
+        DECIMAL_12_2 costo_gratis_desde
+        SMALLINT dias_estimados_min
+        SMALLINT dias_estimados_max
+        TEXT tipos_conservacion
+        TEXT comunas_cobertura
+        BOOLEAN activo
         VARCHAR_120 nombre UK
         DECIMAL_12_2 precio
     }
     pedidos {
         INT id PK
+        DECIMAL_12_2 costo_envio
         INT usuario_id FK
         INT direccion_id FK
         INT metodo_entrega_id FK
@@ -113,16 +124,28 @@ erDiagram
     }
     historial_estados_pedido {
         INT id PK
+        VARCHAR_30 estado_anterior
+        INT usuario_id FK
+        VARCHAR_255 comentario
         INT pedido_id FK
         VARCHAR_30 estado
         TIMESTAMP fecha
     }
     zonas_despacho {
         INT id PK
+        TEXT comunas
+        BOOLEAN activa
         VARCHAR_120 nombre UK
+    }
+    tiempos_entrega {
+        INT id PK
+        INT zona_id FK, UK
+        SMALLINT dias_minimo
+        SMALLINT dias_maximo
     }
     despachos {
         INT id PK
+        DATE fecha_estimada_entrega
         INT pedido_id FK, UK
         INT zona_id FK
         VARCHAR_40 estado
@@ -168,6 +191,9 @@ erDiagram
     }
     metodos_pago {
         INT id PK
+        VARCHAR_50 alias
+        VARCHAR_100 titular
+        BOOLEAN activo
         INT usuario_id FK
         VARCHAR_80 proveedor_pago
         VARCHAR_255 token_referencia
@@ -217,6 +243,8 @@ erDiagram
     metodos_entrega |o--o{ pedidos : "metodo_entrega_id"
     pedidos ||--o{ pedido_items : "pedido_id"
     productos ||--o{ pedido_items : "producto_id"
+    usuarios |o--o{ historial_estados_pedido : "usuario_id"
+    zonas_despacho ||--o| tiempos_entrega : "zona_id"
     pedidos ||--o{ historial_estados_pedido : "pedido_id"
     pedidos ||--o| despachos : "pedido_id"
     zonas_despacho |o--o{ despachos : "zona_id"
@@ -245,7 +273,10 @@ erDiagram
 | `productos.stock_cantidad`, `stock_minimo` | La API devuelve `stock` y calcula `disponible` cuando la cantidad es mayor que cero. El mínimo es un umbral de inventario. |
 | `productos.favorito` | La API lo presenta como `destacado`. Solo el administrador cambia esta selección de la tienda. |
 | `favoritos` | La clave compuesta impide que un usuario repita un producto en su lista. |
-| `resenas` | El par usuario y producto es único. Se calculan `valoracion` y `cantidadResenas` a partir de estrellas enteras del 1 al 5. |
+| `pedidos.costo_envio` | El total del pedido incluye el despacho. El pago aprobado lleva el pedido a `CONFIRMED`. |
+| `historial_estados_pedido` | Conserva la transición, el usuario que la realizó, la fecha y el comentario. |
+| `metodos_entrega`, `zonas_despacho`, `tiempos_entrega` | Costos, cobertura y plazos por zona. |
+| `resenas` | Se exige que el producto figure en un pedido entregado al autor. El par usuario y producto es único. Se calculan `valoracion` y `cantidadResenas` a partir de estrellas enteras del 1 al 5. |
 
 ## Convenciones
 

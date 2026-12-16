@@ -191,7 +191,7 @@ npm run migration:revert
 
 La generación de nuevas migraciones utiliza el script `migration:generate` y requiere indicar una ruta de salida según la modificación realizada.
 
-Las siete migraciones cubren el esquema inicial, los roles, los administradores, las imágenes, las categorías, los datos personales y la ubicación de proveedores. Para comprobar cuáles se aplicaron en desarrollo ejecuta:
+Las ocho migraciones cubren el esquema inicial, los roles, los administradores, las imágenes, las categorías, los datos personales, la ubicación de proveedores y la integración de compras. Para comprobar cuáles se aplicaron en desarrollo ejecuta:
 
 ```bash
 docker compose -f compose.dev.yaml exec api npm run typeorm -- migration:show
@@ -332,10 +332,42 @@ Consulta el inventario mediante `GET /stock/{productoId}`. ADMIN y el proveedor 
 | `DELETE /usuarios/me/favoritos/{productoId}` | Elimina la asociación propia y devuelve 204. |
 | `PATCH /productos/{id}` | Solo ADMIN puede cambiar `destacado`. Filtra la selección de la tienda con `GET /productos?destacado=true`. |
 | `GET /resenas` y `GET /resenas/{id}` | Consultas públicas. El listado admite filtros `productoId` y `clienteId`. |
-| `POST /resenas` | CLIENTE envía `productoId`, `titulo`, `estrellas` de 1 a 5 y, opcionalmente, `detalle`. El autor se obtiene del JWT. Solo se permite una reseña por cliente y producto activo. |
+| `POST /resenas` | CLIENTE envía `productoId`, `titulo`, `estrellas` de 1 a 5 y, opcionalmente, `detalle`. El autor se obtiene del JWT. Se admite una reseña por cliente y producto activo. Sin un pedido propio entregado que incluya el producto, la API devuelve 403. |
 | `PATCH /resenas/{id}` y `DELETE /resenas/{id}` | El autor puede editar y eliminar. ADMIN también puede eliminar. |
 
 El catálogo y el detalle de producto devuelven `valoracion` y `cantidadResenas`. Si no hay reseñas, ambos campos valen cero. El promedio se redondea a dos decimales.
+
+### 6.7. Carrito, compra e historial
+
+Para probar una compra se necesita un producto activo con stock y un método de entrega compatible. Si `GET /metodos-entrega` devuelve una lista vacía, un ADMIN puede registrar una opción con `POST /metodos-entrega`. Los valores de este ejemplo son de prueba y la migración no establece tarifas comerciales.
+
+```json
+{
+  "nombre": "Estándar",
+  "tipo": "DOMICILIO",
+  "costo": 3000,
+  "diasEstimadosMin": 3,
+  "diasEstimadosMax": 5,
+  "tiposConservacionPermitidos": ["Ambiente", "Refrigerado", "Congelado"]
+}
+```
+
+Usa el JWT del cliente durante todo el flujo y reemplaza los identificadores de ejemplo por los que devuelva la API.
+
+1. Guarda una dirección en `POST /direcciones` y conserva su `id`.
+2. Agrega unidades con `POST /carrito/items` y `{"itemId":1,"quantity":2}`. Para fijar la cantidad utiliza `PATCH /carrito/items/{itemId}`. Consulta el carrito con `GET /carrito`.
+3. Envía `{"direccionId":1,"metodoEntregaId":1}` a `POST /checkout/resumen`. Revisa `problemas`, `puedeConfirmar`, `costoEnvio` y `total`. La consulta no reserva stock.
+4. Usa solo tarjetas ficticias en `POST /tarjetas`. Prueba con `{"numero":"4242424242424242","cvv":"123","vencimiento":"12/35","nombre":"Ana Prueba"}`. Envía el `tokenPasarela` recibido a `POST /metodos-pago` y guarda el ID obtenido.
+5. Envía `{"direccionId":1,"metodoEntregaId":1,"metodoPagoId":1}` a `POST /checkout`. Puedes incluir `datosFacturacion`. Con un pago aprobado recibes `pedido`, `pago` y `confirmacion`. Se descuenta el stock, se registra el despacho a domicilio y se vacía el carrito en la misma transacción.
+6. Consulta `GET /historial-pedidos`, `GET /pedidos/{id}` y `GET /confirmacion-compra/{pedidoId}`. Para consultar los cambios de estado utiliza `GET /pedidos/{pedidoId}/estado/historial`.
+
+La pasarela simula pagos. La tarjeta de prueba `4000000000000002` provoca un 402 al confirmar. El carrito conserva los productos y la compra no descuenta stock. Una cancelación admitida en `POST /pedidos/{pedidoId}/estado/cancelar` repone las unidades y deja el pago aprobado pendiente de reembolso.
+
+Un ADMIN puede crear pedidos manuales con `POST /pedidos` y avanzar un pedido confirmado mediante `PATCH /pedidos/{pedidoId}/estado`, enviando sucesivamente el campo `estado` con los valores `En preparación`, `En despacho` y `Entregado`. El ranking de ventas excluye las unidades de pedidos pendientes y cancelados.
+
+### 6.8. Suscripciones
+
+Las consultas de planes son públicas. Crear, modificar o deshabilitar planes requiere un JWT de ADMIN. El campo `productosId` debe contener identificadores numéricos de productos existentes, sin repetir. El plan y sus productos se guardan en una transacción. La gestión de planes no realiza cobros recurrentes.
 
 ## 7. Documentación de la API
 
@@ -568,7 +600,7 @@ No se deben incorporar cambios directamente a ramas protegidas fuera del proceso
 
 El backend incluye registro y perfil, autenticación JWT, administración por roles, productos, categorías, proveedores, imágenes, inventario, favoritos personales, destacados de tienda y reseñas. El catálogo admite filtros, ordenamiento y paginación opcional.
 
-Queda por verificar la integración completa de carrito, pedidos, checkout, historial y suscripciones en la versión final del equipo. La revisión de recuperación de contraseña, verificación de correo, HTTPS, rotación de logs y despliegue forma parte del cierre técnico. Antes de la entrega, contrasta el estado con el backlog y la versión desplegada.
+La integración de compras requiere la migración `IntegrarCompras1797379200000`. La versión 1.2.0 publicada antes de esta integración conserva los contratos anteriores hasta el siguiente despliegue. La revisión de recuperación de contraseña, verificación de correo, HTTPS, rotación de logs y despliegue forma parte del cierre técnico. Antes de la entrega, contrasta el estado con el backlog y la versión desplegada.
 
 ## 12. Contacto
 

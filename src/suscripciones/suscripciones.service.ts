@@ -1,14 +1,16 @@
 import {
   ConflictException,
+  BadRequestException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Not } from 'typeorm';
+import { Repository, Not, In } from 'typeorm';
 import { CreateSuscripcionDto } from './dto/create-suscripcion.dto';
 import { UpdateSuscripcionDto } from './dto/update-suscripcion.dto';
 import { Suscripcion } from './entities/suscripcion.entity';
 import { SuscripcionProducto } from './entities/suscripcion-producto.entity';
+import { Producto } from '../productos/entities/producto.entity';
 @Injectable()
 export class SuscripcionesService {
   constructor(
@@ -31,20 +33,37 @@ export class SuscripcionesService {
   async create(dto: CreateSuscripcionDto) {
     if (await this.repo.existsBy({ nombre: dto.nombre }))
       throw new ConflictException('Ya existe una suscripción con ese nombre.');
-    const s = await this.repo.save(
-      this.repo.create({
-        nombre: dto.nombre,
-        descripcion: dto.descripcion,
-        precio: String(dto.precio),
-        activa: true,
-      }),
-    );
-    await this.items.save(
-      dto.productosId.map((producto_id) =>
-        this.items.create({ suscripcion_id: s.id, producto_id }),
-      ),
-    );
-    return this.response(s);
+    const plan = this.repo.create({
+      nombre: dto.nombre,
+      descripcion: dto.descripcion,
+      precio: String(dto.precio),
+      activa: true,
+    });
+    return this.guardar(plan, dto.productosId);
+  }
+  private async guardar(plan: Suscripcion, ids?: number[]) {
+    const guardado = await this.repo.manager.transaction(async (manager) => {
+      if (ids !== undefined) {
+        const cantidad = await manager.countBy(Producto, { id: In(ids) });
+        if (cantidad !== ids.length)
+          throw new BadRequestException('Uno o más productos no existen.');
+      }
+      const resultado = await manager.save(Suscripcion, plan);
+      if (ids !== undefined) {
+        await manager.delete(SuscripcionProducto, {
+          suscripcion_id: resultado.id,
+        });
+        await manager.insert(
+          SuscripcionProducto,
+          ids.map((producto_id) => ({
+            suscripcion_id: resultado.id,
+            producto_id,
+          })),
+        );
+      }
+      return resultado;
+    });
+    return this.response(guardado);
   }
   async findAll(activa?: boolean) {
     const all = await this.repo.find({
@@ -72,16 +91,7 @@ export class SuscripcionesService {
     if (dto.descripcion !== undefined) s.descripcion = dto.descripcion;
     if (dto.precio !== undefined) s.precio = String(dto.precio);
     if (dto.activa !== undefined) s.activa = dto.activa;
-    await this.repo.save(s);
-    if (dto.productosId !== undefined) {
-      await this.items.delete({ suscripcion_id: id });
-      await this.items.save(
-        dto.productosId.map((producto_id) =>
-          this.items.create({ suscripcion_id: id, producto_id }),
-        ),
-      );
-    }
-    return this.response(s);
+    return this.guardar(s, dto.productosId);
   }
   async remove(id: number) {
     const s = await this.buscar(id);

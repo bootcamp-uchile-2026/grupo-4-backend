@@ -89,7 +89,8 @@ export class ProductosController {
 
   @ApiOperation({
     summary: 'Obtener productos más vendidos',
-    description: 'Obtiene los productos con mayor cantidad de ventas.',
+    description:
+      'Ordena los productos activos por unidades vendidas. Excluye pedidos pendientes y cancelados del cálculo.',
   })
   @ApiQuery({
     name: 'limite',

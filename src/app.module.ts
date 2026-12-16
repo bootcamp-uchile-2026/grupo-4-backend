@@ -36,6 +36,7 @@ import { SeguimientosDespachoModule } from './seguimientos-despacho/seguimientos
 import { ZonasDespachoModule } from './zonas-despacho/zonas-despacho.module';
 import { AutenticacionModule } from './autenticacion/autenticacion.module';
 import { RolesModule } from './roles/roles.module';
+import { CheckoutModule } from './checkout/checkout.module';
 import { ArchivosModule } from './archivos/archivos.module';
 
 @Module({
@@ -87,6 +88,7 @@ import { ArchivosModule } from './archivos/archivos.module';
     SuscripcionesModule,
     ResenasModule,
     CarritoModule,
+    CheckoutModule,
     StockModule,
     PedidosModule,
     ItemsCarritoModule,

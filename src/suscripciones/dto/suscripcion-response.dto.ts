@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class SuscripcionResponseDTO {
   @ApiProperty({
-    type: String,
+    type: Number,
     example: 1,
     description: 'Identificador de suscripción',
   })
@@ -31,10 +31,10 @@ export class SuscripcionResponseDTO {
   precio: number;
 
   @ApiProperty({
-    type: [String],
-    example: ['safdasdvdavda', 'sfcsadvdv123'],
+    type: [Number],
+    example: [1, 2],
     minItems: 1,
-    description: 'Ids de los productos incluidos en la suscripción',
+    description: 'Identificadores de productos, sin repetir',
   })
   productosId: number[];
 
