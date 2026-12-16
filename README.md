@@ -191,7 +191,7 @@ npm run migration:revert
 
 La generación de nuevas migraciones utiliza el script `migration:generate` y requiere indicar una ruta de salida según la modificación realizada.
 
-Las ocho migraciones cubren el esquema inicial, los roles, los administradores, las imágenes, las categorías, los datos personales, la ubicación de proveedores y la integración de compras. Para comprobar cuáles se aplicaron en desarrollo ejecuta:
+Las nueve migraciones cubren el esquema inicial, los roles, los administradores, las imágenes, las categorías, los datos personales, la ubicación de proveedores, la integración de compras y los métodos de entrega iniciales. Para comprobar cuáles se aplicaron en desarrollo ejecuta:
 
 ```bash
 docker compose -f compose.dev.yaml exec api npm run typeorm -- migration:show
@@ -339,18 +339,16 @@ El catálogo y el detalle de producto devuelven `valoracion` y `cantidadResenas`
 
 ### 6.7. Carrito, compra e historial
 
-Para probar una compra se necesita un producto activo con stock y un método de entrega compatible. Si `GET /metodos-entrega` devuelve una lista vacía, un ADMIN puede registrar una opción con `POST /metodos-entrega`. Los valores de este ejemplo son de prueba y la migración no establece tarifas comerciales.
+La migración `SeedMetodosEntrega1797379201000` crea los métodos de entrega a domicilio que falten por nombre. Conserva los identificadores, precios y estados configurados previamente.
 
-```json
-{
-  "nombre": "Estándar",
-  "tipo": "DOMICILIO",
-  "costo": 3000,
-  "diasEstimadosMin": 3,
-  "diasEstimadosMax": 5,
-  "tiposConservacionPermitidos": ["Ambiente", "Refrigerado", "Congelado"]
-}
-```
+| Método | Tarifa | Plazo base | Envío gratis |
+|---|---:|---|---|
+| Despacho estándar | $3.000 | 3 a 5 días hábiles | Desde $50.000 de subtotal |
+| Despacho express | $5.000 | 1 día hábil | Sin umbral |
+
+Ambos admiten productos a temperatura ambiente, refrigerados y congelados. Inicialmente no tienen restricciones por comuna. Si la zona tiene plazos propios, estos prevalecen. Consulta `GET /metodos-entrega` con el JWT del cliente y usa los ID recibidos. ADMIN puede cambiar las opciones desde `PATCH /metodos-entrega/{id}`.
+
+Al revertir la migración se conservan los métodos para proteger configuraciones anteriores y pedidos asociados.
 
 Usa el JWT del cliente durante todo el flujo y reemplaza los identificadores de ejemplo por los que devuelva la API.
 
@@ -494,6 +492,7 @@ Entre las migraciones utilizadas en producción se incluyen:
 
 - Normalización de roles de usuarios.
 - Creación de administradores iniciales.
+- Integración de compras y carga inicial de los métodos de entrega.
 
 Las migraciones ya aplicadas quedan registradas en la tabla `migrations` y no se vuelven a ejecutar durante los siguientes despliegues.
 
@@ -600,7 +599,7 @@ No se deben incorporar cambios directamente a ramas protegidas fuera del proceso
 
 El backend incluye registro y perfil, autenticación JWT, administración por roles, productos, categorías, proveedores, imágenes, inventario, favoritos personales, destacados de tienda y reseñas. El catálogo admite filtros, ordenamiento y paginación opcional.
 
-La integración de compras requiere la migración `IntegrarCompras1797379200000`. La versión 1.2.0 publicada antes de esta integración conserva los contratos anteriores hasta el siguiente despliegue. La revisión de recuperación de contraseña, verificación de correo, HTTPS, rotación de logs y despliegue forma parte del cierre técnico. Antes de la entrega, contrasta el estado con el backlog y la versión desplegada.
+La versión 1.3.0 incorpora `IntegrarCompras1797379200000` y `SeedMetodosEntrega1797379201000`. Para confirmar la versión desplegada consulta `info.version` en `/api-json`. La revisión de recuperación de contraseña, verificación de correo, HTTPS, rotación de logs y despliegue forma parte del cierre técnico. Antes de la entrega, contrasta el estado con el backlog y la versión desplegada.
 
 ## 12. Contacto
 
