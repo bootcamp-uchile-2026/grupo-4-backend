@@ -1,13 +1,4 @@
-import {
-  Column,
-  Entity,
-  PrimaryColumn,
-  PrimaryGeneratedColumn,
-  ManyToOne,
-  JoinColumn,
-  Unique,
-  Check,
-} from 'typeorm';
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity('zonas_despacho')
 export class ZonaDespacho {
@@ -16,4 +7,11 @@ export class ZonaDespacho {
 
   @Column({ type: 'varchar', length: 120, nullable: false, unique: true })
   nombre!: string;
+
+  /** Comunas que cubre la zona (se usa para resolver la zona de un pedido). */
+  @Column({ type: 'simple-json', nullable: true })
+  comunas?: string[] | null;
+
+  @Column({ type: 'boolean', nullable: false, default: true })
+  activa!: boolean;
 }

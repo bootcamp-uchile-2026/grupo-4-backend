@@ -1,17 +1,15 @@
 import {
   Column,
   Entity,
-  PrimaryColumn,
   PrimaryGeneratedColumn,
   ManyToOne,
   JoinColumn,
   Unique,
-  Check,
 } from 'typeorm';
 import { Carrito } from './carrito.entity';
 import { Producto } from '../../productos/entities/producto.entity';
 
-@Unique(['carrito_id', ' producto_id'])
+@Unique(['carrito_id', 'producto_id'])
 @Entity('carrito_items')
 export class CartItem {
   @PrimaryGeneratedColumn({ type: 'int', unsigned: true })

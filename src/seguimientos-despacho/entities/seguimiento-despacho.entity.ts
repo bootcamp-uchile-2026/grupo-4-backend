@@ -1,14 +1,12 @@
 import {
   Column,
   Entity,
-  PrimaryColumn,
   PrimaryGeneratedColumn,
   ManyToOne,
   JoinColumn,
-  Unique,
-  Check,
 } from 'typeorm';
 import { Despacho } from '../../despachos/entities/despacho.entity';
+import { EstadoSeguimiento } from '../enums/estado-seguimiento.enum';
 
 @Entity('seguimientos_despacho')
 export class SeguimientoDespacho {
@@ -19,7 +17,7 @@ export class SeguimientoDespacho {
   despacho_id!: number;
 
   @Column({ type: 'varchar', length: 40, nullable: false })
-  estado!: string;
+  estado!: EstadoSeguimiento;
 
   @Column({ type: 'text', nullable: true })
   detalle?: string | null;

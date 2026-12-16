@@ -1,16 +1,14 @@
 import {
   Column,
   Entity,
-  PrimaryColumn,
   PrimaryGeneratedColumn,
   ManyToOne,
   JoinColumn,
-  Unique,
-  Check,
 } from 'typeorm';
 import { Usuario } from '../../usuarios/entities/usuario.entity';
 import { Direccion } from '../../direcciones/entities/direccion.entity';
 import { MetodosEntrega } from '../../metodos-entrega/entities/metodos-entrega.entity';
+import type { EstadoPedidoDb } from '../enums/estado-pedido.enum';
 
 @Entity('pedidos')
 export class Pedido {
@@ -28,12 +26,20 @@ export class Pedido {
 
   @Column({
     type: 'enum',
-    enum: ['PENDING', 'PREPARING', 'SHIPPED', 'DELIVERED', 'CANCELLED'],
+    enum: [
+      'PENDING',
+      'CONFIRMED',
+      'PREPARING',
+      'SHIPPED',
+      'DELIVERED',
+      'CANCELLED',
+    ],
     nullable: false,
     default: 'PENDING',
   })
-  estado!: string;
+  estado!: EstadoPedidoDb;
 
+  /** Total del pedido: subtotal de ítems + costo de envío. */
   @Column({
     type: 'decimal',
     precision: 12,
@@ -42,6 +48,15 @@ export class Pedido {
     default: 0,
   })
   total!: string;
+
+  @Column({
+    type: 'decimal',
+    precision: 12,
+    scale: 2,
+    nullable: false,
+    default: 0,
+  })
+  costo_envio!: string;
 
   @Column({
     type: 'timestamp',

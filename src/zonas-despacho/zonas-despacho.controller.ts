@@ -8,8 +8,20 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
-import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { Roles } from '../autenticacion/decorators/roles.decorator';
+import { AuthGuard } from '../autenticacion/guards/auth.guard';
+import { RolesGuard } from '../autenticacion/guards/roles.guard';
+import { TODOS_LOS_ROLES } from '../common/decorators/actor.decorator';
+import { RolUsuario } from '../usuarios/enums/rol-usuario.enum';
 import { CreateZonaDespachoDto } from './dto/create-zona-despacho.dto';
 import { UpdateZonaDespachoDto } from './dto/update-zona-despacho.dto';
 import { ZonaDespachoQueryDto } from './dto/zona-despacho-query.dto';
@@ -17,13 +29,19 @@ import { ZonaDespachoResponseDto } from './dto/zona-despacho-response.dto';
 import { ZonasDespachoService } from './zonas-despacho.service';
 
 @ApiTags('Zonas de despacho')
+@ApiBearerAuth()
+@UseGuards(AuthGuard, RolesGuard)
+@Roles(RolUsuario.ADMIN)
 @Controller('zonas-despacho')
+@ApiResponse({ status: 401, description: 'No autenticado.' })
+@ApiResponse({ status: 403, description: 'No tienes permisos.' })
 export class ZonasDespachoController {
   constructor(private readonly zonasDespachoService: ZonasDespachoService) {}
 
   @ApiOperation({
     summary: 'Crear zona de despacho',
-    description: 'Crea una nueva zona de despacho. Queda activa al crearse.',
+    description:
+      'Solo ADMIN. Crea una zona de despacho; queda activa salvo que se indique lo contrario.',
   })
   @ApiResponse({
     status: 201,
@@ -36,7 +54,8 @@ export class ZonasDespachoController {
   })
   @ApiResponse({
     status: 409,
-    description: 'Ya existe una zona de despacho con ese nombre.',
+    description:
+      'Ya existe una zona con ese nombre o una comuna ya pertenece a otra zona activa.',
   })
   @Post()
   create(
@@ -48,7 +67,7 @@ export class ZonasDespachoController {
   @ApiOperation({
     summary: 'Obtener zonas de despacho',
     description:
-      'Obtiene la lista de zonas de despacho. Se puede filtrar por estado.',
+      'Obtiene la lista de zonas de despacho. Se puede filtrar por estado (activa).',
   })
   @ApiResponse({
     status: 200,
@@ -60,6 +79,7 @@ export class ZonasDespachoController {
     status: 400,
     description: 'Los parámetros de búsqueda no son válidos.',
   })
+  @Roles(...TODOS_LOS_ROLES)
   @Get()
   findAll(
     @Query() query: ZonaDespachoQueryDto,
@@ -90,6 +110,7 @@ export class ZonasDespachoController {
     status: 404,
     description: 'Zona de despacho no encontrada.',
   })
+  @Roles(...TODOS_LOS_ROLES)
   @Get(':id')
   findOne(
     @Param('id', ParseIntPipe) id: number,
@@ -100,7 +121,7 @@ export class ZonasDespachoController {
   @ApiOperation({
     summary: 'Actualizar zona de despacho',
     description:
-      'Actualiza parcialmente una zona de despacho. También permite activarla o deshabilitarla.',
+      'Solo ADMIN. Actualiza parcialmente una zona. También permite activarla o deshabilitarla.',
   })
   @ApiParam({
     name: 'id',
@@ -123,7 +144,8 @@ export class ZonasDespachoController {
   })
   @ApiResponse({
     status: 409,
-    description: 'Ya existe una zona de despacho con ese nombre.',
+    description:
+      'Ya existe una zona con ese nombre o una comuna ya pertenece a otra zona activa.',
   })
   @Patch(':id')
   update(
@@ -136,7 +158,7 @@ export class ZonasDespachoController {
   @ApiOperation({
     summary: 'Deshabilitar zona de despacho',
     description:
-      'Deshabilita una zona de despacho. No se borra: queda con activa en false.',
+      'Solo ADMIN. Deshabilita una zona de despacho. No se borra: queda con activa en false.',
   })
   @ApiParam({
     name: 'id',

@@ -1,34 +1,55 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
-  Query,
+  Get,
+  HttpCode,
+  Param,
   ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
-import { ItemsCarritoService } from './items-carrito.service';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { AuthGuard } from '../autenticacion/guards/auth.guard';
+import { ActorActual } from '../common/decorators/actor.decorator';
+import type { Actor } from '../common/decorators/actor.decorator';
 import { CreateItemsCarritoDto } from './dto/create-items-carrito.dto';
-import { UpdateItemsCarritoDto } from './dto/update-items-carrito.dto';
-import { ItemsCarritoResponseDto } from './dto/response-items-carrito.dto';
 import { ItemsCarritoQueryDto } from './dto/query-items-carrito.dto';
+import { ItemsCarritoResponseDto } from './dto/response-items-carrito.dto';
+import { UpdateItemsCarritoDto } from './dto/update-items-carrito.dto';
+import { ItemsCarritoService } from './items-carrito.service';
 
-@ApiTags('Items Carrito')
+const PARAM_ITEM = {
+  name: 'itemId',
+  type: Number,
+  example: 2,
+  description: 'Identificador del producto dentro del carrito',
+};
+
+@ApiTags('Ítems del carrito')
+@ApiBearerAuth()
+@UseGuards(AuthGuard)
 @Controller('carrito/items')
+@ApiResponse({ status: 401, description: 'No autenticado.' })
 export class ItemsCarritoController {
   constructor(private readonly itemsCarritoService: ItemsCarritoService) {}
 
   @ApiOperation({
-    summary: 'Obtener items del carrito',
+    summary: 'Obtener ítems del carrito',
     description:
-      'Obtiene una lista de items del carrito aplicando filtros opcionales.',
+      'Lista los ítems del carrito del usuario con búsqueda, filtro por conservación, orden y paginación.',
   })
   @ApiResponse({
     status: 200,
-    description: 'Lista de items del carrito obtenida correctamente.',
+    description: 'Ítems obtenidos correctamente.',
     type: ItemsCarritoResponseDto,
     isArray: true,
   })
@@ -37,64 +58,107 @@ export class ItemsCarritoController {
     description: 'Los parámetros de búsqueda no son válidos.',
   })
   @Get()
-  findAll(@Query() query: ItemsCarritoQueryDto): ItemsCarritoResponseDto[] {
-    return [];
+  findAll(
+    @Query() query: ItemsCarritoQueryDto,
+    @ActorActual() actor: Actor,
+  ): Promise<ItemsCarritoResponseDto[]> {
+    return this.itemsCarritoService.findAll(actor.id, query);
   }
 
   @ApiOperation({
-    summary: 'Obtener item del carrito por ID',
-    description: 'Obtiene un item específico del carrito por su ID.',
+    summary: 'Obtener ítem del carrito por producto',
+    description: 'Obtiene un ítem del carrito mediante el id del producto.',
   })
+  @ApiParam(PARAM_ITEM)
   @ApiResponse({
     status: 200,
-    description: 'Item del carrito obtenido correctamente.',
+    description: 'Ítem obtenido correctamente.',
+    type: ItemsCarritoResponseDto,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'El producto no está en tu carrito.',
+  })
+  @Get(':itemId')
+  findOne(
+    @Param('itemId', ParseIntPipe) itemId: number,
+    @ActorActual() actor: Actor,
+  ): Promise<ItemsCarritoResponseDto> {
+    return this.itemsCarritoService.findOne(actor.id, itemId);
+  }
+
+  @ApiOperation({
+    summary: 'Agregar producto al carrito',
+    description:
+      'Agrega un producto al carrito. Si ya estaba, suma las unidades. Valida que el producto esté activo, vigente y con stock.',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Producto agregado correctamente.',
     type: ItemsCarritoResponseDto,
   })
   @ApiResponse({
     status: 400,
-    description: 'Los parámetros de búsqueda no son válidos.',
+    description: 'Datos inválidos o se supera el máximo de 99 unidades.',
   })
-  @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number): ItemsCarritoResponseDto {
-    return {} as ItemsCarritoResponseDto;
+  @ApiResponse({ status: 404, description: 'Producto no encontrado.' })
+  @ApiResponse({
+    status: 409,
+    description: 'El producto no está disponible o no hay stock suficiente.',
+  })
+  @Post()
+  create(
+    @Body() dto: CreateItemsCarritoDto,
+    @ActorActual() actor: Actor,
+  ): Promise<ItemsCarritoResponseDto> {
+    return this.itemsCarritoService.create(actor.id, dto);
   }
 
   @ApiOperation({
-    summary: 'Eliminar item del carrito',
-    description: 'Elimina un item existente en el carrito por su ID.',
+    summary: 'Actualizar cantidad de un producto del carrito',
+    description: 'Fija la cantidad de unidades del producto en el carrito.',
   })
+  @ApiParam(PARAM_ITEM)
   @ApiResponse({
     status: 200,
-    description: 'Item del carrito eliminado correctamente.',
+    description: 'Cantidad actualizada correctamente.',
+    type: ItemsCarritoResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'La cantidad no es válida.' })
+  @ApiResponse({
+    status: 404,
+    description: 'El producto no está en tu carrito.',
   })
   @ApiResponse({
-    status: 400,
-    description: 'Los parámetros de búsqueda no son válidos.',
+    status: 409,
+    description: 'El producto no está disponible o no hay stock suficiente.',
   })
-  @Delete(':usuarioId/:itemId')
-  remove(
-    @Param('usuarioId', ParseIntPipe) usuarioId: number,
+  @Patch(':itemId')
+  update(
     @Param('itemId', ParseIntPipe) itemId: number,
-  ) {
-    return this.itemsCarritoService.eliminarItem(usuarioId, itemId);
+    @Body() dto: UpdateItemsCarritoDto,
+    @ActorActual() actor: Actor,
+  ): Promise<ItemsCarritoResponseDto> {
+    return this.itemsCarritoService.update(actor.id, itemId, dto);
   }
 
   @ApiOperation({
-    summary: 'Eliminar todos los items del carrito de un usuario',
+    summary: 'Quitar producto del carrito',
     description:
-      'Elimina todos los items existentes en el carrito de un usuario por su ID.',
+      'Elimina un producto del carrito. Para vaciarlo, usa DELETE /carrito.',
   })
+  @ApiParam(PARAM_ITEM)
+  @ApiResponse({ status: 204, description: 'Producto quitado correctamente.' })
   @ApiResponse({
-    status: 200,
-    description:
-      'Todos los items del carrito del usuario eliminados correctamente.',
+    status: 404,
+    description: 'El producto no está en tu carrito.',
   })
-  @ApiResponse({
-    status: 400,
-    description: 'Los parámetros de búsqueda no son válidos.',
-  })
-  @Delete('usuario/:usuarioId')
-  removeAll(@Param('usuarioId', ParseIntPipe) usuarioId: number) {
-    return this.itemsCarritoService.eliminarTodosLosItems(usuarioId);
+  @Delete(':itemId')
+  @HttpCode(204)
+  remove(
+    @Param('itemId', ParseIntPipe) itemId: number,
+    @ActorActual() actor: Actor,
+  ): Promise<void> {
+    return this.itemsCarritoService.remove(actor.id, itemId);
   }
 }

@@ -14,10 +14,12 @@ export class HistorialEstadoResponseDto {
   @ApiProperty({
     enum: EstadoPedido,
     example: EstadoPedido.PENDIENTE,
-    description: 'Estado anterior',
+    nullable: true,
+    description: 'Estado anterior (null en el registro de creación del pedido)',
   })
+  @IsOptional()
   @IsEnum(EstadoPedido)
-  estadoAnterior: EstadoPedido;
+  estadoAnterior: EstadoPedido | null;
 
   @ApiProperty({
     enum: EstadoPedido,
@@ -30,11 +32,13 @@ export class HistorialEstadoResponseDto {
   @ApiProperty({
     example: 3,
     minimum: 1,
-    description: 'Usuario que realizó el cambio',
+    nullable: true,
+    description: 'Usuario que realizó el cambio (null si lo hizo el sistema)',
   })
+  @IsOptional()
   @IsInt({ message: 'usuarioId debe ser un número entero' })
   @IsPositive({ message: 'usuarioId debe ser un número positivo' })
-  usuarioId: number;
+  usuarioId: number | null;
 
   @ApiProperty({
     example: 'Pedido recibido en bodega',

@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -55,4 +56,21 @@ export class CartItemResponseDto {
   @IsNumber({}, { message: 'subtotal debe ser un número' }) // Validar que sea un número
   @Min(0, { message: 'subtotal debe ser al menos 0' }) // Validar que sea al menos 0
   subtotal: number;
+
+  @ApiProperty({
+    example: 12,
+    minimum: 0,
+    description: 'Unidades disponibles actualmente en stock',
+  })
+  @IsInt({ message: 'stockDisponible debe ser un número entero' })
+  @Min(0, { message: 'stockDisponible debe ser al menos 0' })
+  stockDisponible: number;
+
+  @ApiProperty({
+    example: true,
+    description:
+      'false si el producto ya no se puede comprar en esta cantidad (inactivo, vencido o sin stock suficiente); el checkout lo rechazará',
+  })
+  @IsBoolean({ message: 'disponible debe ser verdadero o falso' })
+  disponible: boolean;
 }

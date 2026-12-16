@@ -39,7 +39,7 @@ export class CreateDatoDespachoDto extends CreateDireccionDto {
   nombreReceptor: string;
 
   @ApiProperty({
-    example: '+56912345678',
+    example: '+56987654321',
     description: 'Teléfono de contacto para la entrega',
     maxLength: 20,
   })

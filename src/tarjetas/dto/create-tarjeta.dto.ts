@@ -1,11 +1,16 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, Matches } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
 
 export class CreateTarjetaDto {
   @ApiProperty({
-    description: 'Número de tarjeta de pago',
-    example: '4111111111111111',
+    description:
+      'Número de tarjeta de pago. Se valida y se descarta: nunca se almacena. En la pasarela simulada, las tarjetas terminadas en 0002 son rechazadas al pagar.',
+    example: '4242424242424242',
   })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.replace(/[\s-]/g, '') : value,
+  )
   @IsString()
   @Matches(/^\d{13,19}$/, {
     message: 'El número de tarjeta debe contener entre 13 y 19 dígitos',
@@ -14,7 +19,7 @@ export class CreateTarjetaDto {
 
   @ApiProperty({
     description: 'Fecha de vencimiento en formato MM/AA',
-    example: '12/28',
+    example: '12/30',
   })
   @IsString()
   @Matches(/^(0[1-9]|1[0-2])\/\d{2}$/, {
@@ -23,7 +28,8 @@ export class CreateTarjetaDto {
   vencimiento: string;
 
   @ApiProperty({
-    description: 'Código de seguridad de la tarjeta',
+    description:
+      'Código de seguridad de la tarjeta. Se valida y se descarta: nunca se almacena.',
     example: '123',
   })
   @IsString()
@@ -35,11 +41,15 @@ export class CreateTarjetaDto {
   @ApiProperty({
     description: 'Nombre del titular de la tarjeta',
     example: 'Juan Perez',
+    maxLength: 60,
   })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   @IsString()
-  @IsNotEmpty()
-  @Matches(/\S/, {
-    message: 'El nombre del titular no puede estar vacío',
+  @IsNotEmpty({ message: 'El nombre del titular no puede estar vacío' })
+  @MaxLength(60, {
+    message: 'El nombre del titular no puede superar 60 caracteres',
   })
   nombre: string;
 }

@@ -55,13 +55,41 @@ export class PedidoResponseDto {
   totalItems: number;
 
   @ApiProperty({
+    example: 32980,
+    minimum: 0,
+    description: 'Subtotal de los productos (sin envío)',
+  })
+  subtotal: number;
+
+  @ApiProperty({
+    example: 3990,
+    minimum: 0,
+    description: 'Costo de envío cobrado',
+  })
+  costoEnvio: number;
+
+  @ApiProperty({
     example: 36970,
     minimum: 0,
-    description: 'Precio total del pedido',
+    description: 'Precio total del pedido (productos + envío)',
   })
   @IsNumber({}, { message: 'totalPrice debe ser un número' }) // Validar que sea un número
   @Min(0, { message: 'totalPrice debe ser al menos 0' }) // Validar que sea al menos 0
   totalPrice: number;
+
+  @ApiProperty({
+    example: 1,
+    minimum: 1,
+    description: 'Dirección de despacho del pedido',
+  })
+  direccionId: number;
+
+  @ApiProperty({
+    example: 1,
+    nullable: true,
+    description: 'Método de entrega elegido',
+  })
+  metodoEntregaId: number | null;
 
   @ApiProperty({
     enum: EstadoPedido,

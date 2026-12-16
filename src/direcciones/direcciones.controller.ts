@@ -8,21 +8,35 @@ import {
   Param,
   Delete,
   ParseIntPipe,
+  UseGuards,
 } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { AuthGuard } from '../autenticacion/guards/auth.guard';
+import { ActorActual } from 'src/common/decorators/actor.decorator';
+import type { Actor } from 'src/common/decorators/actor.decorator';
 import { DireccionesService } from './direcciones.service';
 import { CreateDireccionDto } from './dto/create-direccion.dto';
-import { UpdateDireccionDto } from './dto/update-direccion.dto';
-import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { DireccionResponseDto } from './dto/direccion-response.dto';
+import { UpdateDireccionDto } from './dto/update-direccion.dto';
 
 @ApiTags('Direcciones')
+@ApiBearerAuth()
+@UseGuards(AuthGuard)
 @Controller('direcciones')
+@ApiResponse({ status: 401, description: 'No autenticado.' })
 export class DireccionesController {
   constructor(private readonly direccionesService: DireccionesService) {}
 
   @ApiOperation({
-    summary: 'Obtener direcciones',
-    description: 'Obtiene una lista de direcciones.',
+    summary: 'Obtener mis direcciones',
+    description:
+      'Obtiene las direcciones del usuario autenticado; la predeterminada aparece primero.',
   })
   @ApiResponse({
     status: 200,
@@ -31,13 +45,13 @@ export class DireccionesController {
     isArray: true,
   })
   @Get()
-  findAll(): DireccionResponseDto[] {
-    return [];
+  findAll(@ActorActual() actor: Actor): Promise<DireccionResponseDto[]> {
+    return this.direccionesService.findAll(actor.id);
   }
 
   @ApiOperation({
     summary: 'Obtener dirección por ID',
-    description: 'Obtiene una dirección específica mediante su identificador.',
+    description: 'Obtiene una dirección propia mediante su identificador.',
   })
   @ApiParam({
     name: 'id',
@@ -59,13 +73,17 @@ export class DireccionesController {
     description: 'Dirección no encontrada.',
   })
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number): DireccionResponseDto {
-    return {} as DireccionResponseDto;
+  findOne(
+    @Param('id', ParseIntPipe) id: number,
+    @ActorActual() actor: Actor,
+  ): Promise<DireccionResponseDto> {
+    return this.direccionesService.findOne(actor.id, id);
   }
 
   @ApiOperation({
     summary: 'Crear dirección',
-    description: 'Crea una nueva dirección.',
+    description:
+      'Crea una dirección para el usuario autenticado. La primera dirección queda como predeterminada.',
   })
   @ApiResponse({
     status: 201,
@@ -77,13 +95,16 @@ export class DireccionesController {
     description: 'Los datos de la dirección no son válidos.',
   })
   @Post()
-  create(@Body() createDireccionDto: CreateDireccionDto): DireccionResponseDto {
-    return {} as DireccionResponseDto;
+  create(
+    @Body() createDireccionDto: CreateDireccionDto,
+    @ActorActual() actor: Actor,
+  ): Promise<DireccionResponseDto> {
+    return this.direccionesService.create(actor.id, createDireccionDto);
   }
 
   @ApiOperation({
     summary: 'Actualizar dirección',
-    description: 'Actualiza parcialmente los datos de una dirección existente.',
+    description: 'Actualiza parcialmente los datos de una dirección propia.',
   })
   @ApiParam({
     name: 'id',
@@ -108,13 +129,15 @@ export class DireccionesController {
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateDireccionDto: UpdateDireccionDto,
-  ): DireccionResponseDto {
-    return {} as DireccionResponseDto;
+    @ActorActual() actor: Actor,
+  ): Promise<DireccionResponseDto> {
+    return this.direccionesService.update(actor.id, id, updateDireccionDto);
   }
 
   @ApiOperation({
     summary: 'Eliminar dirección',
-    description: 'Elimina una dirección mediante su identificador.',
+    description:
+      'Elimina una dirección propia. Si ya fue usada en pedidos se archiva (deja de mostrarse) para conservar el historial.',
   })
   @ApiParam({
     name: 'id',
@@ -136,5 +159,10 @@ export class DireccionesController {
   })
   @Delete(':id')
   @HttpCode(204)
-  remove(@Param('id', ParseIntPipe) id: number): void {}
+  remove(
+    @Param('id', ParseIntPipe) id: number,
+    @ActorActual() actor: Actor,
+  ): Promise<void> {
+    return this.direccionesService.remove(actor.id, id);
+  }
 }

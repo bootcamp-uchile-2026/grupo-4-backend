@@ -1,15 +1,17 @@
 import {
   Column,
   Entity,
-  PrimaryColumn,
   PrimaryGeneratedColumn,
   ManyToOne,
   JoinColumn,
-  Unique,
-  Check,
 } from 'typeorm';
 import { Usuario } from '../../usuarios/entities/usuario.entity';
 
+/**
+ * Método de pago tokenizado. Nunca se almacena el número completo de la
+ * tarjeta ni el CVV: solo una referencia de la pasarela y metadatos de
+ * visualización (marca, últimos 4 dígitos, vencimiento, titular).
+ */
 @Entity('metodos_pago')
 export class MetodosPago {
   @PrimaryGeneratedColumn({ type: 'int', unsigned: true })
@@ -17,6 +19,9 @@ export class MetodosPago {
 
   @Column({ type: 'int', unsigned: true, nullable: false })
   usuario_id!: number;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  alias?: string | null;
 
   @Column({ type: 'varchar', length: 80, nullable: false })
   proveedor_pago!: string;
@@ -36,8 +41,15 @@ export class MetodosPago {
   @Column({ type: 'smallint', unsigned: true, nullable: true })
   vencimiento_anio?: number | null;
 
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  titular?: string | null;
+
   @Column({ type: 'boolean', nullable: false, default: false })
   es_predeterminado!: boolean;
+
+  /** false = archivado: ya tiene pagos asociados y no puede borrarse. */
+  @Column({ type: 'boolean', nullable: false, default: true })
+  activo!: boolean;
 
   @ManyToOne(() => Usuario, { nullable: false, onDelete: 'NO ACTION' })
   @JoinColumn({ name: 'usuario_id', referencedColumnName: 'id' })

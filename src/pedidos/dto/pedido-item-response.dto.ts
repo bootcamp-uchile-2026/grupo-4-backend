@@ -10,6 +10,13 @@ import {
 
 export class PedidoItemResponseDto {
   @ApiProperty({
+    example: 10,
+    minimum: 1,
+    description: 'Identificador del ítem dentro del pedido',
+  })
+  id: number;
+
+  @ApiProperty({
     example: 2,
     minimum: 1,
     description: 'Identificador único del producto',
