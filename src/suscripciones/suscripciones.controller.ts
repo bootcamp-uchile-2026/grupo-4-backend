@@ -1,4 +1,5 @@
 import {
+  UseGuards,
   Controller,
   Get,
   Post,
@@ -13,6 +14,7 @@ import { SuscripcionesService } from './suscripciones.service';
 import { CreateSuscripcionDto } from './dto/create-suscripcion.dto';
 import { UpdateSuscripcionDto } from './dto/update-suscripcion.dto';
 import {
+  ApiBearerAuth,
   ApiOperation,
   ApiParam,
   ApiQuery,
@@ -21,11 +23,24 @@ import {
 } from '@nestjs/swagger';
 import { SuscripcionResponseDTO } from './dto/suscripcion-response.dto';
 
+import { AuthGuard } from '../autenticacion/guards/auth.guard';
+import { RolesGuard } from '../autenticacion/guards/roles.guard';
+import { Roles } from '../autenticacion/decorators/roles.decorator';
+import { RolUsuario } from '../usuarios/enums/rol-usuario.enum';
+
 @ApiTags('Suscripciones')
 @Controller('suscripciones')
 export class SuscripcionesController {
   constructor(private readonly suscripcionesService: SuscripcionesService) {}
 
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RolUsuario.ADMIN)
+  @ApiResponse({ status: 401, description: 'Se requiere autenticación.' })
+  @ApiResponse({
+    status: 403,
+    description: 'Solo ADMIN puede gestionar planes.',
+  })
   @Post()
   @ApiOperation({
     summary: 'Crear suscripción',
@@ -42,8 +57,7 @@ export class SuscripcionesController {
   })
   @ApiResponse({
     status: 409,
-    description:
-      'Ya existe una suscripción con el nombre y/o productos indicados.',
+    description: 'Ya existe una suscripción con ese nombre.',
   })
   create(@Body() createSuscripcionDto: CreateSuscripcionDto) {
     return this.suscripcionesService.create(createSuscripcionDto);
@@ -100,6 +114,14 @@ export class SuscripcionesController {
     return this.suscripcionesService.findOne(id);
   }
 
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RolUsuario.ADMIN)
+  @ApiResponse({ status: 401, description: 'Se requiere autenticación.' })
+  @ApiResponse({
+    status: 403,
+    description: 'Solo ADMIN puede gestionar planes.',
+  })
   @Patch(':id')
   @ApiOperation({
     summary: 'Modificar una suscripción',
@@ -127,8 +149,7 @@ export class SuscripcionesController {
   })
   @ApiResponse({
     status: 409,
-    description:
-      'Ya existe una suscripción con el nombre y/o productos indicados.',
+    description: 'Ya existe una suscripción con ese nombre.',
   })
   update(
     @Param('id', ParseIntPipe) id: number,
@@ -137,6 +158,14 @@ export class SuscripcionesController {
     return this.suscripcionesService.update(id, updateSuscripcionDto);
   }
 
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RolUsuario.ADMIN)
+  @ApiResponse({ status: 401, description: 'Se requiere autenticación.' })
+  @ApiResponse({
+    status: 403,
+    description: 'Solo ADMIN puede gestionar planes.',
+  })
   @Delete(':id')
   @ApiOperation({
     summary: 'Deshabilitar suscripción',

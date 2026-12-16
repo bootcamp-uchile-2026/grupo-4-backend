@@ -100,6 +100,8 @@ CREATE TABLE imagenes (
 
 CREATE TABLE direcciones (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    alias VARCHAR(50) NULL,
+    activa BOOLEAN NOT NULL DEFAULT TRUE,
     usuario_id INT UNSIGNED NOT NULL,
     nombre_receptor VARCHAR(150),
     telefono VARCHAR(30),
@@ -133,16 +135,25 @@ CREATE TABLE carrito_items (
 
 CREATE TABLE metodos_entrega (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    descripcion VARCHAR(255) NULL,
+    tipo VARCHAR(30) NOT NULL DEFAULT 'DOMICILIO',
+    costo_gratis_desde DECIMAL(12,2) NULL,
+    dias_estimados_min SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+    dias_estimados_max SMALLINT UNSIGNED NOT NULL DEFAULT 3,
+    tipos_conservacion TEXT NULL,
+    comunas_cobertura TEXT NULL,
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
     nombre VARCHAR(120) NOT NULL UNIQUE,
     precio DECIMAL(12,2) NOT NULL DEFAULT 0
 );
 
 CREATE TABLE pedidos (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    costo_envio DECIMAL(12,2) NOT NULL DEFAULT 0,
     usuario_id INT UNSIGNED NOT NULL,
     direccion_id INT UNSIGNED NOT NULL,
     metodo_entrega_id INT UNSIGNED NULL,
-    estado ENUM('PENDING','PREPARING','SHIPPED','DELIVERED','CANCELLED') NOT NULL DEFAULT 'PENDING',
+    estado ENUM('PENDING','CONFIRMED','PREPARING','SHIPPED','DELIVERED','CANCELLED') NOT NULL DEFAULT 'PENDING',
     total DECIMAL(12,2) NOT NULL DEFAULT 0,
     creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
@@ -165,19 +176,35 @@ CREATE TABLE pedido_items (
 
 CREATE TABLE historial_estados_pedido (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    estado_anterior VARCHAR(30) NULL,
+    usuario_id INT UNSIGNED NULL,
+    comentario VARCHAR(255) NULL,
     pedido_id INT UNSIGNED NOT NULL,
     estado VARCHAR(30) NOT NULL,
     fecha TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT FK_historial_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
     FOREIGN KEY (pedido_id) REFERENCES pedidos(id)
 );
 
 CREATE TABLE zonas_despacho (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    comunas TEXT NULL,
+    activa BOOLEAN NOT NULL DEFAULT TRUE,
     nombre VARCHAR(120) NOT NULL UNIQUE
+);
+
+CREATE TABLE tiempos_entrega (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    zona_id INT UNSIGNED NOT NULL UNIQUE,
+    dias_minimo SMALLINT UNSIGNED NOT NULL,
+    dias_maximo SMALLINT UNSIGNED NOT NULL,
+    CONSTRAINT FK_tiempo_zona FOREIGN KEY (zona_id) REFERENCES zonas_despacho(id) ON DELETE CASCADE,
+    CHECK (dias_maximo >= dias_minimo)
 );
 
 CREATE TABLE despachos (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    fecha_estimada_entrega DATE NULL,
     pedido_id INT UNSIGNED NOT NULL UNIQUE,
     zona_id INT UNSIGNED NULL,
     estado VARCHAR(40) NOT NULL,
@@ -245,6 +272,9 @@ CREATE TABLE suscripciones_usuarios (
 
 CREATE TABLE metodos_pago (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    alias VARCHAR(50) NULL,
+    titular VARCHAR(100) NULL,
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
     usuario_id INT UNSIGNED NOT NULL,
     proveedor_pago VARCHAR(80) NOT NULL,
     token_referencia VARCHAR(255) NOT NULL,

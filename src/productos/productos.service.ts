@@ -297,9 +297,18 @@ export class ProductosService {
     const productos = await this.repository
       .createQueryBuilder('producto')
       .leftJoin('pedido_items', 'item', 'item.producto_id = producto.id')
+      .leftJoin(
+        'pedidos',
+        'pedido',
+        'pedido.id = item.pedido_id AND pedido.estado IN (:...estadosVenta)',
+        { estadosVenta: ['CONFIRMED', 'PREPARING', 'SHIPPED', 'DELIVERED'] },
+      )
       .where('producto.activo = :activo', { activo: true })
       .groupBy('producto.id')
-      .orderBy('COALESCE(SUM(item.cantidad), 0)', 'DESC')
+      .orderBy(
+        'SUM(CASE WHEN pedido.id IS NULL THEN 0 ELSE item.cantidad END)',
+        'DESC',
+      )
       .addOrderBy('producto.id', 'ASC')
       .limit(limite)
       .getMany();

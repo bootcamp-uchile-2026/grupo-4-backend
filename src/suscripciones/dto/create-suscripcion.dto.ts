@@ -2,6 +2,9 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
+  ArrayUnique,
+  MaxLength,
+  Max,
   IsArray,
   IsInt,
   IsNotEmpty,
@@ -26,6 +29,7 @@ export class CreateSuscripcionDto {
   })
   @IsString({ message: 'nombre debe ser un dato string' })
   @IsNotEmpty({ message: 'nombre es un valor requerido' })
+  @MaxLength(150)
   nombre: string;
 
   @ApiProperty({
@@ -41,13 +45,16 @@ export class CreateSuscripcionDto {
   precio: number;
 
   @ApiProperty({
-    type: [String],
-    example: ['safdasdvdavda', 'sfcsadvdv123'],
+    type: [Number],
+    example: [1, 2],
     minItems: 1,
-    description: 'Ids de los productos incluidos en la suscripción',
+    description: 'Identificadores de productos, sin repetir',
   })
-  @IsArray({ message: 'productosId debe ser una lista de strings' })
+  @IsArray({ message: 'productosId debe ser una lista de números' })
   @ArrayMinSize(1, { message: 'productosId debe tener como minimo 1 item' })
+  @ArrayUnique()
+  @Min(1, { each: true })
+  @Max(4294967295, { each: true })
   @IsInt({ each: true })
   productosId: number[];
 }

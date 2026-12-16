@@ -40,7 +40,7 @@ export class ResenasController {
   @ApiOperation({
     summary: 'Crear reseña',
     description:
-      'El cliente autenticado puede escribir una reseña por producto activo.',
+      'El cliente autenticado puede escribir una reseña por producto activo incluido en un pedido propio entregado.',
   })
   @ApiResponse({
     status: 201,
@@ -61,7 +61,8 @@ export class ResenasController {
   @ApiResponse({ status: 401, description: 'Se requiere autenticación.' })
   @ApiResponse({
     status: 403,
-    description: 'Solo los clientes pueden crear reseñas.',
+    description:
+      'Se requiere rol CLIENTE y un pedido propio entregado con ese producto.',
   })
   @ApiResponse({ status: 404, description: 'Producto inexistente o inactivo.' })
   @Post()

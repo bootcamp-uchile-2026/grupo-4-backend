@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, type FindOptionsWhere } from 'typeorm';
+import { PedidoItem } from '../pedidos/entities/pedido-item.entity';
 import { Producto } from '../productos/entities/producto.entity';
 import { RolUsuario } from '../usuarios/enums/rol-usuario.enum';
 import type { JwtPayload } from '../autenticacion/guards/auth.guard';
@@ -20,6 +21,8 @@ import { ResenaResponseDto } from './dto/resena-response.dto';
 export class ResenasService {
   constructor(
     @InjectRepository(Resena) private readonly resenas: Repository<Resena>,
+    @InjectRepository(PedidoItem)
+    private readonly items: Repository<PedidoItem>,
     @InjectRepository(Producto)
     private readonly productos: Repository<Producto>,
   ) {}
@@ -63,6 +66,17 @@ export class ResenasService {
       !(await this.productos.existsBy({ id: dto.productoId, activo: true }))
     ) {
       throw new NotFoundException('Producto no encontrado.');
+    }
+    const entregado = await this.items.exists({
+      where: {
+        producto_id: dto.productoId,
+        rel_pedido: { usuario_id: clienteId, estado: 'DELIVERED' },
+      },
+    });
+    if (!entregado) {
+      throw new ForbiddenException(
+        'Solo puedes reseñar productos que hayas comprado y recibido.',
+      );
     }
     const resena = this.resenas.create({
       usuario_id: clienteId,
