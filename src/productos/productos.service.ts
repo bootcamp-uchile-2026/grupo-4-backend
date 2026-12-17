@@ -245,6 +245,21 @@ export class ProductosService {
     }
 
     switch (query.orden) {
+      case 'ventas':
+        qb.addSelect(
+          `(SELECT COALESCE(SUM(item.cantidad), 0)
+            FROM pedido_items item JOIN pedidos pedido ON pedido.id = item.pedido_id
+            WHERE item.producto_id = producto.id AND pedido.estado IN (:...estadosVenta))`,
+          'unidadesVendidas',
+        )
+          .setParameter('estadosVenta', [
+            'CONFIRMED',
+            'PREPARING',
+            'SHIPPED',
+            'DELIVERED',
+          ])
+          .orderBy('unidadesVendidas', 'DESC');
+        break;
       case 'valoracion':
         qb.addSelect(
           '(SELECT COALESCE(AVG(r.estrellas), 0) FROM resenas r WHERE r.producto_id = producto.id)',
@@ -294,26 +309,8 @@ export class ProductosService {
       throw new BadRequestException('limite debe ser un entero mayor a 0');
     }
 
-    const productos = await this.repository
-      .createQueryBuilder('producto')
-      .leftJoin('pedido_items', 'item', 'item.producto_id = producto.id')
-      .leftJoin(
-        'pedidos',
-        'pedido',
-        'pedido.id = item.pedido_id AND pedido.estado IN (:...estadosVenta)',
-        { estadosVenta: ['CONFIRMED', 'PREPARING', 'SHIPPED', 'DELIVERED'] },
-      )
-      .where('producto.activo = :activo', { activo: true })
-      .groupBy('producto.id')
-      .orderBy(
-        'SUM(CASE WHEN pedido.id IS NULL THEN 0 ELSE item.cantidad END)',
-        'DESC',
-      )
-      .addOrderBy('producto.id', 'ASC')
-      .limit(limite)
-      .getMany();
-
-    return this.toResponses(productos);
+    const pagina = await this.findAll({ orden: 'ventas', limite });
+    return Array.isArray(pagina) ? pagina : pagina.productos;
   }
 
   async findOne(id: number): Promise<ProductoResponseDto> {

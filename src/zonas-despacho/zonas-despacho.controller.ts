@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  HttpCode,
   Get,
   Param,
   ParseIntPipe,
@@ -167,9 +168,8 @@ export class ZonasDespachoController {
     description: 'Identificador único de la zona de despacho',
   })
   @ApiResponse({
-    status: 200,
+    status: 204,
     description: 'Zona de despacho deshabilitada correctamente.',
-    type: ZonaDespachoResponseDto,
   })
   @ApiResponse({
     status: 400,
@@ -179,10 +179,9 @@ export class ZonasDespachoController {
     status: 404,
     description: 'Zona de despacho no encontrada.',
   })
+  @HttpCode(204)
   @Delete(':id')
-  remove(
-    @Param('id', ParseIntPipe) id: number,
-  ): Promise<ZonaDespachoResponseDto> {
+  remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
     return this.zonasDespachoService.remove(id);
   }
 }

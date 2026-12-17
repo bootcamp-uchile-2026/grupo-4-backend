@@ -29,7 +29,11 @@ export class CategoriasService {
     }
   }
 
-  async findAll(nombre?: string): Promise<Categoria[]> {
+  async findAll(
+    nombre?: string,
+    orden?: string,
+    limite?: number,
+  ): Promise<Categoria[]> {
     const query = this.categoriasRepository.createQueryBuilder('categoria');
 
     if (nombre?.trim()) {
@@ -38,6 +42,19 @@ export class CategoriasService {
       });
     }
 
+    if (limite !== undefined) query.limit(limite);
+    if (orden === 'productos') {
+      return query
+        .leftJoin(
+          'productos',
+          'producto',
+          'producto.categoria_id = categoria.id AND producto.activo = 1',
+        )
+        .groupBy('categoria.id')
+        .orderBy('COUNT(producto.id)', 'DESC')
+        .addOrderBy('categoria.id', 'ASC')
+        .getMany();
+    }
     return query
       .orderBy(
         `CASE categoria.nombre
@@ -53,15 +70,8 @@ export class CategoriasService {
   }
 
   async findTop(limite: number): Promise<Categoria[]> {
-    return this.categoriasRepository
-      .createQueryBuilder('categoria')
-      .leftJoin('productos', 'producto', 'producto.categoria_id = categoria.id')
-      .select('categoria')
-      .groupBy('categoria.id')
-      .orderBy('COUNT(producto.id)', 'DESC')
-      .addOrderBy('categoria.id', 'ASC')
-      .limit(Math.max(0, limite))
-      .getMany();
+    if (limite <= 0) return [];
+    return this.findAll(undefined, 'productos', limite);
   }
 
   async findOne(id: number): Promise<Categoria> {

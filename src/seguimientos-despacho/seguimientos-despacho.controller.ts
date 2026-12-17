@@ -16,6 +16,7 @@ import {
   ApiOperation,
   ApiParam,
   ApiResponse,
+  OmitType,
   ApiTags,
 } from '@nestjs/swagger';
 import { Roles } from '../autenticacion/decorators/roles.decorator';
@@ -201,5 +202,45 @@ export class SeguimientosDespachoController {
     @ActorActual() actor: Actor,
   ): Promise<void> {
     return this.seguimientosDespachoService.remove(id, actor);
+  }
+}
+
+class AvanceDespachoDto extends OmitType(CreateSeguimientoDespachoDto, [
+  'despachoId',
+] as const) {}
+
+@ApiTags('Seguimiento de despacho')
+@ApiBearerAuth()
+@UseGuards(AuthGuard, RolesGuard)
+@ApiResponse({ status: 401, description: 'No autenticado.' })
+@ApiResponse({ status: 403, description: 'Sin permiso sobre este despacho.' })
+@ApiResponse({ status: 404, description: 'Despacho no encontrado.' })
+@Controller('despachos/:despachoId/seguimientos')
+export class AvancesDespachoController {
+  constructor(private readonly servicio: SeguimientosDespachoService) {}
+
+  @Get()
+  @Roles(...TODOS_LOS_ROLES)
+  @ApiOperation({ summary: 'Listar los avances de un despacho accesible' })
+  @ApiResponse({ status: 200, type: [SeguimientoDespachoResponseDto] })
+  listar(
+    @Param('despachoId', ParseIntPipe) despachoId: number,
+    @ActorActual() actor: Actor,
+  ) {
+    return this.servicio.findAll({ despachoId }, actor);
+  }
+
+  @Post()
+  @Roles(RolUsuario.ADMIN)
+  @ApiOperation({ summary: 'Registrar un avance del despacho como ADMIN' })
+  @ApiResponse({ status: 201, type: SeguimientoDespachoResponseDto })
+  @ApiResponse({ status: 400, description: 'Datos del avance no válidos.' })
+  @ApiResponse({ status: 409, description: 'El despacho ya terminó.' })
+  crear(
+    @Param('despachoId', ParseIntPipe) despachoId: number,
+    @Body() dto: AvanceDespachoDto,
+    @ActorActual() actor: Actor,
+  ) {
+    return this.servicio.create({ ...dto, despachoId }, actor);
   }
 }

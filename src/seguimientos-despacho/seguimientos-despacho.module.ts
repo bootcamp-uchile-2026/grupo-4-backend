@@ -3,7 +3,10 @@ import { SeguimientoDespacho } from './entities/seguimiento-despacho.entity';
 import { Module } from '@nestjs/common';
 import { AutenticacionModule } from '../autenticacion/autenticacion.module';
 import { DespachosModule } from '../despachos/despachos.module';
-import { SeguimientosDespachoController } from './seguimientos-despacho.controller';
+import {
+  SeguimientosDespachoController,
+  AvancesDespachoController,
+} from './seguimientos-despacho.controller';
 import { SeguimientosDespachoService } from './seguimientos-despacho.service';
 
 @Module({
@@ -12,7 +15,7 @@ import { SeguimientosDespachoService } from './seguimientos-despacho.service';
     AutenticacionModule,
     DespachosModule,
   ],
-  controllers: [SeguimientosDespachoController],
+  controllers: [SeguimientosDespachoController, AvancesDespachoController],
   providers: [SeguimientosDespachoService],
 })
 export class SeguimientosDespachoModule {}

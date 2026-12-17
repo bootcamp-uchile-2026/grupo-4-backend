@@ -1,3 +1,4 @@
+import { CategoriaQueryDto } from './dto/categoria-query.dto';
 import {
   Controller,
   HttpCode,
@@ -41,13 +42,6 @@ export class CategoriasController {
     description:
       'Obtiene una lista de categorías, opcionalmente filtradas por nombre.',
   })
-  @ApiQuery({
-    name: 'nombre',
-    required: false,
-    type: String,
-    example: 'Mermelada',
-    description: 'Busca categorías cuyo nombre contenga el texto indicado',
-  })
   @ApiResponse({
     status: 200,
     description: 'Lista de categorías obtenida correctamente.',
@@ -55,11 +49,16 @@ export class CategoriasController {
     isArray: true,
   })
   @Get()
-  findAll(@Query('nombre') nombre?: string): Promise<CategoriaResponseDto[]> {
-    return this.categoriasService.findAll(nombre);
+  findAll(@Query() query: CategoriaQueryDto): Promise<CategoriaResponseDto[]> {
+    return this.categoriasService.findAll(
+      query.nombre,
+      query.orden,
+      query.limite,
+    );
   }
 
   @ApiOperation({
+    deprecated: true,
     summary: 'Obtener categorías más utilizadas',
     description: 'Obtiene las categorías con mayor cantidad de productos.',
   })
