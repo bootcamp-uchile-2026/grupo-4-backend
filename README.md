@@ -450,6 +450,16 @@ Si el repositorio de Docker Hub es privado, el servidor de producción deberá c
 
 En producción configura en el archivo privado `.env` las conexiones a MySQL, el secreto JWT, las cuentas administrativas, la imagen y `CORS_ORIGINS`. Indica los orígenes reales de las aplicaciones web separados por comas, con protocolo y puerto cuando corresponda, sin ruta ni barra final. En producción se rechaza `*`.
 
+El navegador distingue `localhost` de `127.0.0.1`. Si el equipo accede al frontend de ambas formas en el puerto 5173, incluye ambos orígenes en el entorno de cada API que consume. Conserva también los demás orígenes autorizados. Este ejemplo corresponde al frontend local.
+
+```dotenv
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+```
+
+Al cambiar el dominio, protocolo o puerto del frontend, revisa la lista y retira los orígenes que ya no se utilicen. Editar `.env.example` no actualiza el `.env` existente. Después de cambiar `.env`, recrea solo el servicio `api` con los archivos Compose del entorno.
+
+Para diagnosticar un bloqueo, compara `window.location.origin` en el navegador con `Access-Control-Allow-Origin` en la respuesta de la API. Deben coincidir exactamente. El navegador puede bloquear la lectura incluso si el servidor responde 200.
+
 El Compose base publica la API solo en la interfaz local del servidor. Para comprobar el servicio sin HTTPS en un entorno aislado:
 
 ```bash
