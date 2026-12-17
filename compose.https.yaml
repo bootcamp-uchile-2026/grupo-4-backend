@@ -12,6 +12,9 @@ services:
     user: node
     command: node /app/server.mjs
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
     ports:
       - "80:8080"
     volumes:

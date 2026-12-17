@@ -3,7 +3,8 @@ import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
-import { LoggingInterceptor } from './common/interceptors/logging/logging.interceptor';
+import { Logger } from 'nestjs-pino';
+import { RequestIdMiddleware } from './common/middleware/request-id/request-id.middleware';
 import { HttpExceptionFilter } from './common/filters/http-exception/http-exception.filter';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,6 +14,7 @@ async function bootstrap() {
 
   const app = tlsDomain
     ? await NestFactory.create(AppModule, {
+        bufferLogs: true,
         httpsOptions: {
           key: readFileSync(
             join('/etc/letsencrypt/live', tlsDomain, 'privkey.pem'),
@@ -22,7 +24,9 @@ async function bootstrap() {
           ),
         },
       })
-    : await NestFactory.create(AppModule);
+    : await NestFactory.create(AppModule, { bufferLogs: true });
+  app.useLogger(app.get(Logger));
+  app.use(new RequestIdMiddleware().use);
   // Cabeceras HTTP de seguridad
   app.use(
     helmet({
@@ -46,10 +50,9 @@ async function bootstrap() {
         : corsOrigins.split(',').map((origin) => origin.trim()),
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-request-id'],
+    exposedHeaders: ['x-request-id'],
     credentials: false,
   });
-
-  app.useGlobalInterceptors(new LoggingInterceptor());
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -88,7 +91,7 @@ async function bootstrap() {
     required: ['statusCode', 'error', 'message', 'timestamp', 'path'],
     properties: {
       statusCode: { type: 'integer' },
-      error: { type: 'string' },
+      error: { type: 'string', example: 'VALIDATION_ERROR' },
       message: {
         oneOf: [
           { type: 'string' },
@@ -127,7 +130,7 @@ async function bootstrap() {
   await app.listen(process.env.PORT ?? 3000);
 }
 
-bootstrap().catch((error: unknown) => {
-  console.error('No se pudo iniciar la aplicación:', error);
+bootstrap().catch(() => {
+  process.stderr.write('No se pudo iniciar la aplicación.\n');
   process.exit(1);
 });
