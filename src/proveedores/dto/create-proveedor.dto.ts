@@ -16,58 +16,64 @@ export class CreateProveedorDto extends PickType(CreateUsuarioDto, [
   'fechaNacimiento',
   'telefono',
 ] as const) {
-  @ApiProperty({ example: 'Mermeladas del Valle' })
-  @IsString()
-  @IsNotEmpty()
-  @Matches(/\S/)
-  @MaxLength(150)
+  @ApiProperty({ maxLength: 150, example: 'Mermeladas del Valle' })
+  @IsString({ message: 'nombre debe ser un texto' })
+  @IsNotEmpty({ message: 'nombre no puede estar vacío' })
+  @Matches(/\S/, { message: 'nombre no puede contener solo espacios' })
+  @MaxLength(150, { message: 'nombre admite hasta 150 caracteres' })
   nombre: string;
 
-  @ApiProperty({ example: 'Juan' })
-  @IsString()
-  @IsNotEmpty()
-  @Matches(/\S/)
-  @MaxLength(100)
+  @ApiProperty({ maxLength: 100, example: 'Juan' })
+  @IsString({ message: 'nombreResponsable debe ser un texto' })
+  @IsNotEmpty({ message: 'nombreResponsable no puede estar vacío' })
+  @Matches(/\S/, {
+    message: 'nombreResponsable no puede contener solo espacios',
+  })
+  @MaxLength(100, { message: 'nombreResponsable admite hasta 100 caracteres' })
   nombreResponsable: string;
 
-  @ApiProperty({ example: 'Pérez' })
-  @IsString()
-  @IsNotEmpty()
-  @Matches(/\S/)
-  @MaxLength(100)
+  @ApiProperty({ maxLength: 100, example: 'Pérez' })
+  @IsString({ message: 'apellido debe ser un texto' })
+  @IsNotEmpty({ message: 'apellido no puede estar vacío' })
+  @Matches(/\S/, { message: 'apellido no puede contener solo espacios' })
+  @MaxLength(100, { message: 'apellido admite hasta 100 caracteres' })
   apellido: string;
 
   @ApiProperty({ example: 'Productor artesanal de mermeladas.' })
-  @IsString()
-  @IsNotEmpty()
-  @Matches(/\S/)
+  @IsString({ message: 'descripcion debe ser un texto' })
+  @IsNotEmpty({ message: 'descripcion no puede estar vacío' })
+  @Matches(/\S/, { message: 'descripcion no puede contener solo espacios' })
   descripcion: string;
 
-  @ApiProperty({ example: 'contacto@mermeladasdelvalle.cl' })
-  @IsEmail()
-  @IsNotEmpty()
-  @MaxLength(190)
+  @ApiProperty({
+    maxLength: 190,
+    format: 'email',
+    example: 'contacto@mermeladasdelvalle.cl',
+  })
+  @IsEmail({}, { message: 'email debe ser un correo válido' })
+  @IsNotEmpty({ message: 'email no puede estar vacío' })
+  @MaxLength(190, { message: 'email admite hasta 190 caracteres' })
   email: string;
 
   @ApiPropertyOptional({ example: 'Valle del Maipo', maxLength: 150 })
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'origen debe ser un texto' })
   @Matches(/\S/, { message: 'origen no puede estar vacío' })
-  @MaxLength(150)
+  @MaxLength(150, { message: 'origen admite hasta 150 caracteres' })
   origen?: string;
 
   @ApiPropertyOptional({ example: 'Paine', maxLength: 100 })
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'comuna debe ser un texto' })
   @Matches(/\S/, { message: 'comuna no puede estar vacío' })
-  @MaxLength(100)
+  @MaxLength(100, { message: 'comuna admite hasta 100 caracteres' })
   comuna?: string;
 
   @ApiPropertyOptional({ example: 'Región Metropolitana', maxLength: 100 })
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'region debe ser un texto' })
   @Matches(/\S/, { message: 'region no puede estar vacío' })
-  @MaxLength(100)
+  @MaxLength(100, { message: 'region admite hasta 100 caracteres' })
   region?: string;
 
   @ApiProperty({
@@ -76,9 +82,9 @@ export class CreateProveedorDto extends PickType(CreateUsuarioDto, [
     maxLength: 72,
     writeOnly: true,
   })
-  @IsString()
-  @MinLength(8)
-  @MaxLength(72)
+  @IsString({ message: 'password debe ser un texto' })
+  @MinLength(8, { message: 'password requiere al menos 8 caracteres' })
+  @MaxLength(72, { message: 'password admite hasta 72 caracteres' })
   password: string;
 }
 

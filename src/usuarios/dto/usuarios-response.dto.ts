@@ -9,24 +9,31 @@ export class UsuarioResponseDto {
   id: number;
 
   @ApiProperty({
+    maxLength: 100,
     example: 'Ana',
     description: 'Nombre del usuario',
   })
   nombre: string;
 
   @ApiProperty({
+    maxLength: 100,
     example: 'Torres',
     description: 'Apellido del usuario',
   })
   apellido: string;
 
   @ApiProperty({
+    format: 'email',
+    maxLength: 190,
     example: 'ana.torres@example.com',
     description: 'Correo electrónico del usuario',
   })
   email: string;
 
   @ApiProperty({
+    type: String,
+    pattern: '^\\+56[29]\\d{8}$',
+    nullable: true,
     example: '+56912345678',
     description: 'Número de teléfono del usuario',
   })

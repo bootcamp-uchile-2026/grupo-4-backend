@@ -312,6 +312,9 @@ CREATE TABLE tokens_recuperacion (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     usuario_id INT UNSIGNED NOT NULL,
     token_hash VARCHAR(255) NOT NULL,
+    finalidad VARCHAR(16) NOT NULL DEFAULT 'recuperacion',
+    huella CHAR(64) NULL,
+    INDEX idx_token_correo (token_hash, finalidad),
     expira_en DATETIME NOT NULL,
     usado_en DATETIME NULL,
     FOREIGN KEY (usuario_id) REFERENCES usuarios(id)

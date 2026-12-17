@@ -224,6 +224,8 @@ erDiagram
         INT id PK
         INT usuario_id FK
         VARCHAR_255 token_hash
+        VARCHAR_16 finalidad
+        CHAR_64 huella
         DATETIME expira_en
         DATETIME usado_en
     }
@@ -294,3 +296,7 @@ erDiagram
 - `imagenes.es_principal` identifica la imagen destacada. La aplicación controla que exista como máximo una imagen principal por producto o proveedor.
 - Los archivos físicos se almacenan en `/uploads`, utilizando volúmenes persistentes de Docker.
 - Las cardinalidades representan las restricciones SQL, no necesariamente todas las reglas de negocio.
+
+### Códigos de correo
+
+La migración `ProtegerTokensCorreo1797465600000` invalida los códigos anteriores. La tabla `tokens_recuperacion` distingue recuperación y verificación mediante `finalidad`. Guarda el hash del código y una huella de la cuenta que cambia al modificar el correo o la contraseña.

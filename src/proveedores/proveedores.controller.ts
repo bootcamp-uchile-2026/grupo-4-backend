@@ -308,6 +308,10 @@ export class ProveedoresController {
   @ApiBearerAuth()
   @UseGuards(AuthGuard, RolesGuard)
   @Roles(RolUsuario.ADMIN)
+  @ApiResponse({
+    status: 409,
+    description: 'El proveedor tiene registros asociados.',
+  })
   @Delete(':id')
   @HttpCode(204)
   remove(@Param('id', ParseIntPipe) id: number): Promise<void> {

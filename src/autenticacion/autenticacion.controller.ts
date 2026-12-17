@@ -16,6 +16,15 @@ export class AutenticacionController {
   @ApiResponse({
     status: 200,
     description: 'Inicio de sesión correcto. Devuelve un JWT.',
+    schema: {
+      type: 'object',
+      required: ['access_token'],
+      properties: { access_token: { type: 'string', format: 'JWT' } },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Datos de inicio de sesión no válidos.',
   })
   @ApiResponse({
     status: 401,

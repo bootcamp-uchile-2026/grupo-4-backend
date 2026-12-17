@@ -1,12 +1,9 @@
 import {
   Column,
   Entity,
-  PrimaryColumn,
   PrimaryGeneratedColumn,
   ManyToOne,
   JoinColumn,
-  Unique,
-  Check,
 } from 'typeorm';
 import { Usuario } from '../../usuarios/entities/usuario.entity';
 
@@ -20,6 +17,10 @@ export class TokenRecuperacion {
 
   @Column({ type: 'varchar', length: 255, nullable: false })
   token_hash!: string;
+  @Column({ type: 'varchar', length: 16, default: 'recuperacion' })
+  finalidad!: 'recuperacion' | 'verificacion';
+  @Column({ type: 'char', length: 64, nullable: true })
+  huella!: string | null;
 
   @Column({ type: 'datetime', nullable: false })
   expira_en!: Date;

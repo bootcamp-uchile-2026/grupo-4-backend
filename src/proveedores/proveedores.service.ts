@@ -256,6 +256,8 @@ export class ProveedoresService {
 
           if (usuarioAsociado) {
             if (dto.email !== undefined) {
+              if (usuarioAsociado.email !== proveedor.email)
+                usuarioAsociado.email_verificado = false;
               usuarioAsociado.email = proveedor.email!;
             }
             if (dto.telefono !== undefined) {
