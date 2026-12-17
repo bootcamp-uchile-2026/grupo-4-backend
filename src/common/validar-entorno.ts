@@ -15,14 +15,17 @@ export function validarEntorno(env: Record<string, unknown>) {
     const valor = env[clave];
     if (valor === undefined) continue;
     if (
-      !/^\d+$/.test(String(valor)) ||
+      typeof valor !== 'string' ||
+      !/^\d+$/.test(valor) ||
       Number(valor) < 1 ||
       Number(valor) > 65535
     ) {
       throw new Error('Puerto no válido en ' + clave);
     }
   }
-  const origenes = String(env.CORS_ORIGINS ?? '')
+  const origenes = (
+    typeof env.CORS_ORIGINS === 'string' ? env.CORS_ORIGINS : ''
+  )
     .split(',')
     .map((v) => v.trim());
   if (env.NODE_ENV === 'production') {

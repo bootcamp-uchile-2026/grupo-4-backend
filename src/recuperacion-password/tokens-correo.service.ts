@@ -11,6 +11,8 @@ import { Usuario } from '../usuarios/entities/usuario.entity';
 import { TokenRecuperacion } from './entities/token-recuperacion.entity';
 import { CorreoService } from './correo.service';
 
+import type { MensajeResponseDto } from './dto/mensaje-response.dto';
+import type { EstadoVerificacionResponseDto } from '../verificacion-correo/dto/estado-verificacion-response.dto';
 type Finalidad = TokenRecuperacion['finalidad'];
 const hash = (dato: string) => createHash('sha256').update(dato).digest('hex');
 const huella = (u: Usuario) => hash(JSON.stringify([u.email, u.password_hash]));
@@ -23,13 +25,13 @@ export class TokensCorreoService {
     private readonly correo: CorreoService,
   ) {}
 
-  async estado(id: number) {
+  async estado(id: number): Promise<EstadoVerificacionResponseDto> {
     const u = await this.db.getRepository(Usuario).findOneBy({ id });
     if (!u) throw new NotFoundException('Usuario no encontrado.');
     return { email: u.email, verificado: u.email_verificado };
   }
 
-  solicitar(destino: string | number) {
+  solicitar(destino: string | number): MensajeResponseDto {
     this.correo.comprobarConfiguracion();
     // El tiempo de respuesta pública no depende de la búsqueda ni del servidor SMTP.
     setImmediate(() => {
@@ -83,7 +85,10 @@ export class TokensCorreoService {
     }
   }
 
-  async confirmar(token: string, nuevaPassword?: string) {
+  async confirmar(
+    token: string,
+    nuevaPassword?: string,
+  ): Promise<MensajeResponseDto> {
     const finalidad: Finalidad =
       nuevaPassword === undefined ? 'verificacion' : 'recuperacion';
     const criterio = { token_hash: hash(token), finalidad, usado_en: IsNull() };

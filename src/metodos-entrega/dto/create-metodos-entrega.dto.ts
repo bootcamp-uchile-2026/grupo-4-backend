@@ -120,9 +120,9 @@ export class CreateMetodosEntregaDto {
     message:
       'comunasCobertura no puede estar vacío; omítelo para cubrir todo el país',
   })
-  @Transform(({ value }) =>
+  @Transform(({ value }: { value: unknown }) =>
     Array.isArray(value)
-      ? value.map((v) => (typeof v === 'string' ? v.trim() : v))
+      ? value.map((v: unknown) => (typeof v === 'string' ? v.trim() : v))
       : value,
   )
   @IsString({ each: true, message: 'Cada comuna debe ser un texto' })

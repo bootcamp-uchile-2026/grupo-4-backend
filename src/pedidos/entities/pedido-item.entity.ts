@@ -1,12 +1,9 @@
 import {
   Column,
   Entity,
-  PrimaryColumn,
   PrimaryGeneratedColumn,
   ManyToOne,
   JoinColumn,
-  Unique,
-  Check,
 } from 'typeorm';
 import { Pedido } from './pedido.entity';
 import { Producto } from '../../productos/entities/producto.entity';

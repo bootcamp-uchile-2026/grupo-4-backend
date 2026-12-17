@@ -33,9 +33,9 @@ export class ArchivosService {
 
     if (
       buffer.length >= 8 &&
-      buffer.subarray(0, 8).equals(
-        Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-      )
+      buffer
+        .subarray(0, 8)
+        .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
     ) {
       return 'image/png';
     }
@@ -65,9 +65,7 @@ export class ArchivosService {
     }
 
     if (archivo.buffer.length > this.tamanoMaximo) {
-      throw new BadRequestException(
-        'La imagen no puede superar los 5 MB',
-      );
+      throw new BadRequestException('La imagen no puede superar los 5 MB');
     }
 
     if (carpeta !== 'productos' && carpeta !== 'proveedores') {

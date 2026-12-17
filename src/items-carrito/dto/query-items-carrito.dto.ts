@@ -28,7 +28,9 @@ export class ItemsCarritoQueryDto {
     maxLength: 100,
   })
   @IsOptional({ message: 'search es opcional' })
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   @IsString({ message: 'search debe ser un texto' })
   @IsNotEmpty({ message: 'search no puede estar vacío' })
   @MaxLength(100, { message: 'search no puede superar los 100 caracteres' })
@@ -59,7 +61,7 @@ export class ItemsCarritoQueryDto {
     description: 'Dirección del orden',
   })
   @IsOptional({ message: 'order es opcional' })
-  @Transform(({ value }) =>
+  @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.toUpperCase() : value,
   )
   @IsIn(['ASC', 'DESC'], { message: 'order debe ser ASC o DESC' })

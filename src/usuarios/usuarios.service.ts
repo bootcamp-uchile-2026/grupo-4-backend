@@ -1,3 +1,4 @@
+import type { UsuarioResponseDto } from './dto/usuarios-response.dto';
 import {
   BadRequestException,
   ConflictException,
@@ -26,7 +27,7 @@ export class UsuariosService {
     private readonly rolesRepo: Repository<Rol>,
   ) {}
 
-  private publicUser(u: Usuario) {
+  private publicUser(u: Usuario): UsuarioResponseDto {
     return {
       id: u.id,
       nombre: u.nombre,
@@ -65,7 +66,7 @@ export class UsuariosService {
     return rol;
   }
 
-  async create(dto: CreateUsuarioDto) {
+  async create(dto: CreateUsuarioDto): Promise<UsuarioResponseDto> {
     if (await this.repo.existsBy({ email: dto.email })) {
       throw new ConflictException('Ya existe un usuario con ese email.');
     }
@@ -90,7 +91,7 @@ export class UsuariosService {
     return this.publicUser(u);
   }
 
-  async createAdmin(dto: CreateUsuarioAdminDto) {
+  async createAdmin(dto: CreateUsuarioAdminDto): Promise<UsuarioResponseDto> {
     if (await this.repo.existsBy({ email: dto.email })) {
       throw new ConflictException('Ya existe un usuario con ese email.');
     }
@@ -113,7 +114,7 @@ export class UsuariosService {
     return this.publicUser(await this.guardar(usuario));
   }
 
-  async findAll() {
+  async findAll(): Promise<UsuarioResponseDto[]> {
     return (
       await this.repo.find({
         relations: { rol: true },
@@ -121,11 +122,14 @@ export class UsuariosService {
     ).map((u) => this.publicUser(u));
   }
 
-  async findOne(id: number) {
+  async findOne(id: number): Promise<UsuarioResponseDto> {
     return this.publicUser(await this.buscar(id));
   }
 
-  async updateMe(id: number, dto: UpdateMiPerfilDto) {
+  async updateMe(
+    id: number,
+    dto: UpdateMiPerfilDto,
+  ): Promise<UsuarioResponseDto> {
     const usuario = await this.buscar(id);
 
     if (dto.passwordActual !== undefined && dto.password === undefined) {
@@ -164,7 +168,7 @@ export class UsuariosService {
     return this.publicUser(await this.guardar(usuario));
   }
 
-  async update(id: number, dto: UpdateUsuarioDto) {
+  async update(id: number, dto: UpdateUsuarioDto): Promise<UsuarioResponseDto> {
     const u = await this.buscar(id);
 
     if (
@@ -207,7 +211,10 @@ export class UsuariosService {
     return this.publicUser(await this.guardar(u));
   }
 
-  async asignarRol(id: number, nombreRol: RolUsuario) {
+  async asignarRol(
+    id: number,
+    nombreRol: RolUsuario,
+  ): Promise<UsuarioResponseDto> {
     const usuario = await this.buscar(id);
 
     const rol = await this.rolesRepo.findOneBy({
@@ -224,7 +231,7 @@ export class UsuariosService {
     return this.publicUser(await this.guardar(usuario));
   }
 
-  async remove(id: number) {
+  async remove(id: number): Promise<void> {
     await this.repo.remove(await this.buscar(id));
   }
 

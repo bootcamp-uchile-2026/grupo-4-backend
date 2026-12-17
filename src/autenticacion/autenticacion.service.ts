@@ -16,7 +16,7 @@ export class AutenticacionService {
     private readonly jwtService: JwtService,
   ) {}
 
-  async login(dto: LoginAutenticacionDto) {
+  async login(dto: LoginAutenticacionDto): Promise<{ access_token: string }> {
     const usuario = await this.usuariosRepository.findOne({
       where: { email: dto.email },
       relations: { rol: true },

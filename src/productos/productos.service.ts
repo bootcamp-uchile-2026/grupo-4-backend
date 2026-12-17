@@ -91,7 +91,7 @@ export class ProductosService {
       precio,
       fechaVencimiento: producto.fecha_vencimiento
         ? new Date(producto.fecha_vencimiento)
-        : null!,
+        : null,
       descuento,
       precioDescuento: Math.round(precio * (1 - descuento / 100) * 100) / 100,
       imagenes: (producto.imagenes ?? []).map((imagen) => ({

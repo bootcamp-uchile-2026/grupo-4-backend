@@ -49,7 +49,7 @@ export class HistorialPedidosQueryDto {
       'Orden por fecha de creación (más recientes primero por defecto)',
   })
   @IsOptional()
-  @Transform(({ value }) =>
+  @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.toUpperCase() : value,
   )
   @IsIn(['ASC', 'DESC'], { message: 'order debe ser ASC o DESC' })

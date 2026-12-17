@@ -58,10 +58,11 @@ export class ProductoResponseDto {
   @ApiProperty({
     example: '2026-12-31',
     type: String,
-    format: 'date',
+    format: 'date-time',
+    nullable: true,
     description: 'Fecha de vencimiento del producto',
   })
-  fechaVencimiento: Date;
+  fechaVencimiento: Date | null;
 
   @ApiProperty({
     example: 10,
