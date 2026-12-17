@@ -12,7 +12,7 @@ services:
     volumes:
       - mysql_dev_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -26,6 +26,8 @@ services:
     working_dir: /app
     environment:
       NODE_ENV: development
+      SEED_DEV: "${SEED_DEV:-true}"
+      SEED_DEV_PASSWORD: "${SEED_DEV_PASSWORD:-PruebaLocal2026!}"
       PORT: 3000
       DB_HOST: db
       DB_PORT: 3306
@@ -52,7 +54,7 @@ services:
       db:
         condition: service_healthy
     command: >-
-       sh -c "npm run migration:run && npm run start:dev"
+       sh -c "npm run migration:run && npm run seed:dev && npm run start:dev"
 
 volumes:
   mysql_dev_data:

@@ -10,6 +10,7 @@
     "typeorm": "typeorm-ts-node-commonjs -d db/typeorm.config.ts",
     "migration:generate": "npm run typeorm -- migration:generate",
     "migration:run": "npm run typeorm -- migration:run",
+    "seed:dev": "ts-node db/seeds/seed-desarrollo.ts",
     "migration:revert": "npm run typeorm -- migration:revert",
     "migration:run:prod": "typeorm migration:run -d dist/db/typeorm.config.js",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",

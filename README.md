@@ -201,19 +201,18 @@ TypeORM registra las migraciones ejecutadas en la tabla `migrations`, evitando v
 
 ### 5.2. Datos de desarrollo
 
-El archivo `db/seeds/datos-desarrollo.sql` contiene datos de prueba para una **base de desarrollo vacía**, incluidos usuarios, proveedores y productos. Las categorías iniciales se cargan mediante una migración.
+El Compose de desarrollo ejecuta `npm run seed:dev` después de las migraciones y antes de iniciar NestJS. En una base nueva carga un cliente, tres proveedores con sus cuentas y siete productos. Los administradores y las categorías provienen de las migraciones.
 
-Después de iniciar los contenedores y confirmar que terminaron las migraciones, puede cargarse desde la raíz del proyecto:
+| Rol | Correo de prueba |
+| --- | --- |
+| CLIENTE | `cliente@example.org` |
+| PROVEEDOR | `conservas@example.org`, `lacteos@example.org`, `oliva@example.org` |
 
-```bash
-docker compose -f compose.dev.yaml exec -T db sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < db/seeds/datos-desarrollo.sql
-```
+La contraseña de estas cuentas se define en `SEED_DEV_PASSWORD`. El valor local predeterminado es `PruebaLocal2026!`. Los correos son ficticios. Para probar envíos, registra una cuenta con un correo al que tengas acceso.
 
-**No ejecutes este seed repetidamente** sobre una base que ya contiene esos registros: está pensado para una carga inicial y puede provocar duplicados o conflictos de claves únicas.
+La carga usa una transacción y se omite si ya existen productos, proveedores o cuentas de cliente o proveedor. Cambiar la variable después de la primera carga no reemplaza contraseñas ni restablece existencias. Para omitir la carga inicial, define `SEED_DEV=false` antes de levantar Compose.
 
-Los usuarios incluidos en el seed son **exclusivos para pruebas**. Antes de depender de sus credenciales, verifica el inicio de sesión mediante la API; los hashes de contraseñas deben corresponder al algoritmo Argon2 utilizado por la aplicación.
-
-**No cargues datos de desarrollo en producción.**
+El script requiere `NODE_ENV=development` y `SEED_DEV=true`. El Compose de producción no lo invoca y el compilador lo excluye de la imagen final.
 
 ### 5.3. Administradores iniciales
 
@@ -387,7 +386,7 @@ Abre [Swagger UI](http://localhost:3000/api) o consulta [OpenAPI en JSON](http:/
 
 La dirección configurada para la documentación del entorno desplegado es:
 
-**http://13.184.190.150:3000/api**
+[Swagger en producción](https://13-184-190-150.sslip.io/api)
 
 Su disponibilidad depende de que la instancia y los contenedores estén en ejecución. Antes de la entrega, verifica que la URL responda y corresponda a la versión publicada.
 
@@ -416,13 +415,13 @@ docker login
 Construye la imagen desde la raíz del proyecto, utilizando una etiqueta de versión:
 
 ```bash
-docker build -t tu-usuario/lasobremesa:1.0.10 .
+docker build -t tu-usuario/lasobremesa:1.3.1 .
 ```
 
 Publica la imagen:
 
 ```bash
-docker push tu-usuario/lasobremesa:1.0.10
+docker push tu-usuario/lasobremesa:1.3.1
 ```
 
 Antes de publicar o desplegar, verifica que la imagen se haya construido desde el commit definitivo y que la etiqueta coincida con `package.json` y el tag de Git.
@@ -430,51 +429,41 @@ Antes de publicar o desplegar, verifica que la imagen se haya construido desde e
 Configura en `.env` la imagen que deseas desplegar:
 
 ```dotenv
-DOCKER_IMAGE=tu-usuario/lasobremesa:1.0.10
+DOCKER_IMAGE=tu-usuario/lasobremesa:1.3.1
 ```
 
 Si el repositorio de Docker Hub es privado, el servidor de producción deberá contar con la autenticación correspondiente.
 
 ### 8.2. Iniciar los servicios
 
-En el servidor de producción, con Docker y Docker Compose instalados, configura los archivos:
+En producción configura en el archivo privado `.env` las conexiones a MySQL, el secreto JWT, las cuentas administrativas, la imagen y `CORS_ORIGINS`. Indica los orígenes reales de las aplicaciones web separados por comas, con protocolo y puerto cuando corresponda, sin ruta ni barra final. En producción se rechaza `*`.
 
-- `compose.prod.yaml`
-- `.env`
-
-Asegúrate de definir correctamente las variables de MySQL, JWT, administradores e imagen Docker.
-
-Descarga las imágenes:
-
-```bash
-docker compose -f compose.prod.yaml pull
-```
-
-Inicia los servicios:
+El Compose base publica la API solo en la interfaz local del servidor. Para comprobar el servicio sin HTTPS en un entorno aislado:
 
 ```bash
 docker compose -f compose.prod.yaml up -d
 ```
 
-Comprueba el estado de los contenedores:
+#### Servidor EC2 con certificado existente
+
+Usa Docker Compose 2.24.4 o superior para admitir `!override`. Mantén el mismo directorio y nombre de proyecto para usar los volúmenes actuales. Copia los dos archivos Compose, `acme/server.mjs` y `scripts/preparar-permisos.sh`. El archivo privado del servidor debe incluir `DOMAIN`, la imagen y las variables SMTP si se quiere habilitar el correo. El puerto HTTPS se fija en 443 y sustituye al puerto HTTP local.
+
+Antes del primer cambio al usuario `node`, confirma que la imagen está disponible y que el certificado de `DOMAIN` ya existe en el volumen. El script prepara las imágenes existentes y permite al grupo de la API leer la clave y la cadena del dominio. La aplicación monta los certificados en solo lectura.
 
 ```bash
-docker compose -f compose.prod.yaml ps
+docker compose -f compose.prod.yaml -f compose.https.yaml config --quiet &&
+docker compose -f compose.prod.yaml -f compose.https.yaml pull api &&
+sh scripts/preparar-permisos.sh &&
+docker compose -f compose.prod.yaml -f compose.https.yaml up -d --no-deps acme api
 ```
 
-Consulta los logs de la API:
+Verifica los dos usuarios, los puertos y el acceso HTTPS después del cambio. El contenedor ACME escucha en 8080 y se publica en el puerto 80. El cliente Certbot permanece bajo el perfil `certificates`. Conserva la tarea de renovación del servidor y comprueba la lectura del certificado antes de reiniciar la API tras renovarlo.
 
 ```bash
-docker compose -f compose.prod.yaml logs -f api
+docker compose -f compose.prod.yaml -f compose.https.yaml ps
+docker compose -f compose.prod.yaml -f compose.https.yaml exec api id
+docker compose -f compose.prod.yaml -f compose.https.yaml exec acme id
 ```
-
-Para detener los servicios sin eliminar los volúmenes:
-
-```bash
-docker compose -f compose.prod.yaml down
-```
-
-La configuración de producción no publica el puerto de MySQL en el host. La API y la base de datos se comunican mediante la red interna creada por Docker Compose.
 
 ### 8.3. Migraciones en producción
 
@@ -566,7 +555,7 @@ La estructura principal del proyecto es la siguiente:
 ├── db/
 │   ├── migrations/
 │   ├── seeds/
-│   │   └── datos-desarrollo.sql
+│   │   └── seed-desarrollo.ts
 │   └── typeorm.config.ts
 ├── docs/
 │   ├── mer.md
