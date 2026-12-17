@@ -10,7 +10,7 @@ services:
     volumes:
       - mysql_prod_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -30,7 +30,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET}
       ADMIN_EMAILS: ${ADMIN_EMAILS:?Define ADMIN_EMAILS}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Define ADMIN_PASSWORD}
-      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      CORS_ORIGINS: "${CORS_ORIGINS:?Define CORS_ORIGINS con los orígenes web autorizados}"
       SMTP_HOST: "${SMTP_HOST:-}"
       SMTP_PORT: "${SMTP_PORT:-465}"
       SMTP_USER: "${SMTP_USER:-}"
@@ -38,7 +38,7 @@ services:
       RECUPERACION_URL: "${RECUPERACION_URL:-}"
       VERIFICACION_URL: "${VERIFICACION_URL:-}"
     ports:
-      - "${API_HOST_PORT:-3000}:3000"
+      - "127.0.0.1:${API_HOST_PORT:-3000}:3000"
     volumes:
       - imagenes_prod:/app/uploads
     depends_on:

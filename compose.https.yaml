@@ -1,5 +1,7 @@
 services:
   api:
+    ports: !override
+      - "443:3000"
     environment:
       TLS_DOMAIN: "${DOMAIN:?Define DOMAIN}"
     volumes:
@@ -7,10 +9,11 @@ services:
 
   acme:
     image: node:24-alpine
+    user: node
     command: node /app/server.mjs
     restart: unless-stopped
     ports:
-      - "80:80"
+      - "80:8080"
     volumes:
       - ./acme/server.mjs:/app/server.mjs:ro
       - challenges:/var/www/certbot:ro

@@ -1,3 +1,4 @@
+import { validarEntorno } from './common/validar-entorno';
 import { MiddlewareConsumer, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -43,6 +44,7 @@ import { ArchivosModule } from './archivos/archivos.module';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      validate: validarEntorno,
     }),
 
     ThrottlerModule.forRoot([
