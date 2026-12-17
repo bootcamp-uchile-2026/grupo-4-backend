@@ -1,9 +1,6 @@
-
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class NormalizeUserRoles1794700000000
-  implements MigrationInterface
-{
+export class NormalizeUserRoles1794700000000 implements MigrationInterface {
   name = 'NormalizeUserRoles1794700000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
@@ -35,17 +32,16 @@ export class NormalizeUserRoles1794700000000
     `);
 
     // 5. Comprobar que todos los usuarios tienen un rol
-    const pendientes: Array<{ total: string | number }> =
-      await queryRunner.query(`
+    const pendientes = await queryRunner.manager.query<
+      Array<{ total: string | number }>
+    >(`
         SELECT COUNT(*) AS total
         FROM usuarios
         WHERE rol_id IS NULL
       `);
 
     if (Number(pendientes[0].total) > 0) {
-      throw new Error(
-        'No se pudieron migrar los roles de todos los usuarios.',
-      );
+      throw new Error('No se pudieron migrar los roles de todos los usuarios.');
     }
 
     // 6. Hacer obligatoria la relación
@@ -84,8 +80,9 @@ export class NormalizeUserRoles1794700000000
     `);
 
     // 3. Comprobar que todos los roles se recuperaron
-    const pendientes: Array<{ total: string | number }> =
-      await queryRunner.query(`
+    const pendientes = await queryRunner.manager.query<
+      Array<{ total: string | number }>
+    >(`
         SELECT COUNT(*) AS total
         FROM usuarios
         WHERE rol IS NULL

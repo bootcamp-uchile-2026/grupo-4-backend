@@ -14,7 +14,9 @@ export class CorreoService {
       !this.host ||
       !this.user ||
       !this.pass ||
-      !Number.isInteger(this.port) || this.port < 1 || this.port > 65535
+      !Number.isInteger(this.port) ||
+      this.port < 1 ||
+      this.port > 65535
     ) {
       throw new ForbiddenException('El servicio de correo está deshabilitado.');
     }
@@ -24,7 +26,7 @@ export class CorreoService {
     email: string,
     finalidad: TokenRecuperacion['finalidad'],
     token: string,
-  ) {
+  ): Promise<void> {
     this.comprobarConfiguracion();
     const smtp = createTransport({
       host: this.host,

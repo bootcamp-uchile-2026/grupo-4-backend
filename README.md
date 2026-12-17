@@ -156,6 +156,10 @@ Para comprobar la compilación:
 npm run build
 ```
 
+### 4.3. Revisión de código
+
+Ejecuta `npm run lint` para revisar los archivos TypeScript de `src` y `db` sin modificarlos. Usa `npm run lint:fix` para aplicar las correcciones automáticas y `npm run build` para compilar. TypeScript aplica el modo estricto y permite que los DTO reciban sus propiedades durante la transformación de solicitudes.
+
 ## 5. Base de datos, migraciones y seeds
 
 El proyecto utiliza **TypeORM** con configuración en `db/typeorm.config.ts`.
@@ -379,6 +383,8 @@ Un ADMIN puede crear pedidos manuales con `POST /pedidos` y avanzar un pedido co
 Las consultas de planes son públicas. Crear, modificar o deshabilitar planes requiere un JWT de ADMIN. El campo `productosId` debe contener identificadores numéricos de productos existentes, sin repetir. El plan y sus productos se guardan en una transacción. La gestión de planes no realiza cobros recurrentes.
 
 ## 7. Documentación de la API
+
+La ruta `GET /` devuelve `{"servicio":"La Sobremesa API","estado":"ok"}` cuando NestJS responde. Esta consulta no comprueba la conexión a MySQL.
 
 Abre [Swagger UI](http://localhost:3000/api) o consulta [OpenAPI en JSON](http://localhost:3000/api-json). Ajusta el puerto si cambiaste `API_HOST_PORT`. Las rutas del negocio parten de la raíz, por ejemplo [GET /productos](http://localhost:3000/productos).
 

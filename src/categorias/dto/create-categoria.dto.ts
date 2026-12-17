@@ -8,7 +8,9 @@ export class CreateCategoriaDto {
     description: 'Nombre de la categoría',
     maxLength: 100,
   })
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value)) // Eliminar espacios en blanco al inicio y al final
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  ) // Eliminar espacios en blanco al inicio y al final
   @IsString({ message: 'nombre debe ser un texto' }) // Validar que sea una cadena de texto
   @IsNotEmpty({ message: 'nombre no puede estar vacío' }) // Validar que no esté vacío
   @MaxLength(100, { message: 'nombre no puede superar los 100 caracteres' }) // Validar que no supere los 100 caracteres

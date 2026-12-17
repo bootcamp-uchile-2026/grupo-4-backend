@@ -1,3 +1,4 @@
+import type { StockResponseDto } from './dto/producto-response.dto';
 import {
   Injectable,
   ForbiddenException,
@@ -19,7 +20,7 @@ export class StockService {
     @InjectRepository(Producto)
     private readonly productos: Repository<Producto>,
   ) {}
-  private response(p: Producto) {
+  private response(p: Producto): StockResponseDto {
     return {
       id: p.id,
       productoId: p.id,
@@ -32,14 +33,21 @@ export class StockService {
     if (!p) throw new NotFoundException('Producto no encontrado.');
     return p;
   }
-  async findOne(productoId: number) {
+  async findOne(productoId: number): Promise<StockResponseDto> {
     return this.response(await this.buscar(productoId));
   }
-  async create(dto: CreateStockDto, usuario: JwtPayload) {
+  async create(
+    dto: CreateStockDto,
+    usuario: JwtPayload,
+  ): Promise<StockResponseDto> {
     return this.update(dto.productoId, dto, usuario);
   }
 
-  async update(productoId: number, dto: UpdateStockDto, usuario: JwtPayload) {
+  async update(
+    productoId: number,
+    dto: UpdateStockDto,
+    usuario: JwtPayload,
+  ): Promise<StockResponseDto> {
     if (dto.productoId !== undefined && dto.productoId !== productoId) {
       throw new BadRequestException(
         'No se puede reasignar el stock a otro producto.',
