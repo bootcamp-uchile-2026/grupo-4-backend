@@ -5,6 +5,7 @@ import {
   HttpException,
   Logger,
 } from '@nestjs/common';
+import { QueryFailedError } from 'typeorm';
 import { Request, Response } from 'express';
 
 @Catch()
@@ -36,6 +37,20 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
         error = details.error ?? exception.name;
         message = details.message ?? exception.message;
+      }
+    }
+
+    // MySQL también valida las claves foráneas si cambia una relación entre la consulta y la escritura.
+    if (exception instanceof QueryFailedError && 'code' in exception) {
+      if (exception.code === 'ER_ROW_IS_REFERENCED_2') {
+        statusCode = 409;
+        error = 'Conflict';
+        message =
+          'No se puede eliminar o modificar el registro porque tiene datos asociados.';
+      } else if (exception.code === 'ER_NO_REFERENCED_ROW_2') {
+        statusCode = 404;
+        error = 'Not Found';
+        message = 'El registro relacionado no existe.';
       }
     }
 

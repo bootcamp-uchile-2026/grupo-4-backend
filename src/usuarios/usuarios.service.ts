@@ -128,6 +128,17 @@ export class UsuariosService {
   async updateMe(id: number, dto: UpdateMiPerfilDto) {
     const usuario = await this.buscar(id);
 
+    if (dto.passwordActual !== undefined && dto.password === undefined) {
+      throw new BadRequestException('Falta la nueva contraseña.');
+    }
+    if (
+      dto.password !== undefined &&
+      (!dto.passwordActual ||
+        !(await argon2.verify(usuario.password_hash, dto.passwordActual)))
+    ) {
+      throw new BadRequestException('La contraseña actual es incorrecta.');
+    }
+
     if (dto.nombre !== undefined) {
       usuario.nombre = dto.nombre;
     }
@@ -175,6 +186,7 @@ export class UsuariosService {
     }
 
     if (dto.email !== undefined) {
+      if (u.email !== dto.email) u.email_verificado = false;
       u.email = dto.email;
     }
 

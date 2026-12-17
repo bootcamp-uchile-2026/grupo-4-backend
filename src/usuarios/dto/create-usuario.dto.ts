@@ -17,6 +17,7 @@ import {
 
 export class CreateUsuarioDto {
   @ApiProperty({
+    maxLength: 100,
     example: 'Ana',
     description: 'Nombre del usuario',
   })
@@ -31,6 +32,7 @@ export class CreateUsuarioDto {
   nombre: string;
 
   @ApiProperty({
+    maxLength: 100,
     example: 'Torres',
     description: 'Apellido del usuario',
   })
@@ -45,6 +47,8 @@ export class CreateUsuarioDto {
   apellido: string;
 
   @ApiProperty({
+    format: 'email',
+    maxLength: 190,
     example: 'ana.torres@example.com',
     description: 'Correo electrónico del usuario',
   })
@@ -56,6 +60,8 @@ export class CreateUsuarioDto {
   email: string;
 
   @ApiProperty({
+    type: String,
+    pattern: '^\\+56[29]\\d{8}$',
     example: '+56912345678',
     description: 'Teléfono +562 o +569 seguido de ocho dígitos',
   })
@@ -95,6 +101,7 @@ export class CreateUsuarioDto {
   @ApiProperty({
     example: 'MiPassword123!',
     description: 'Contraseña del usuario',
+    writeOnly: true,
     minLength: 8,
     maxLength: 72,
   })

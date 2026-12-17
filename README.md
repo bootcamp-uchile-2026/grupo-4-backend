@@ -295,7 +295,19 @@ La modificación del rol de un usuario está restringida a usuarios autenticados
 
 `POST /registro` requiere `nombre`, `apellido`, `email`, `telefono`, `rut`, `fechaNacimiento`, `password` y `confirmarPassword`. Se admiten teléfonos con prefijo `+562` o `+569` seguido de ocho dígitos. El RUT se valida mediante módulo 11 y se guarda sin puntos, con guion y dígito verificador en mayúscula. La fecha debe tener formato `AAAA-MM-DD` y no puede ser futura.
 
-Inicia sesión con `POST /autenticacion/login` y envía el token en `Authorization: Bearer <token>`. Su duración configurada es de dos horas. Para consultar o editar el perfil utiliza `GET /usuarios/me` o `PATCH /usuarios/me`. La actualización admite campos parciales. La administración de usuarios por ID requiere el rol ADMIN.
+Inicia sesión con `POST /autenticacion/login` y envía el token en `Authorization: Bearer <token>`. Su duración configurada es de dos horas. Para consultar o editar el perfil utiliza `GET /usuarios/me` o `PATCH /usuarios/me`. La actualización admite campos parciales. Para cambiar la contraseña, envía juntos `passwordActual` y `password`. Si la contraseña actual falta o es incorrecta, la API responde 400 sin guardar cambios. La administración de usuarios por ID requiere el rol ADMIN.
+
+#### Recuperación y verificación de correo
+
+Configura `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` y `SMTP_PASS` en el archivo privado `.env` de cada entorno. El usuario debe ser la dirección remitente. El puerto 465 usa TLS desde el inicio y el 587 exige STARTTLS. Sin configuración, las solicitudes de envío devuelven 403. El servidor no almacena correos pendientes para reintentos. Un 202 indica que aceptó la solicitud, sin garantizar la entrega.
+
+- `POST /recuperacion-password` recibe `email`. Devuelve 202 tanto para correos registrados como desconocidos. El código dura 15 minutos.
+- `POST /recuperacion-password/confirmar` recibe `token` y `nuevaPassword` de 8 a 72 caracteres. Devuelve 200 si la contraseña cambia.
+- Tras iniciar sesión, `POST /verificacion-correo` usa el JWT para enviar un código válido por 24 horas. `POST /verificacion-correo/confirmar` recibe `token`. Consulta el estado propio con `GET /verificacion-correo/estado` y JWT.
+- Si el sitio ya tiene pantallas de confirmación, configura `RECUPERACION_URL` y `VERIFICACION_URL` con sus direcciones HTTPS sin fragmentos. La aplicación lee el código desde `#token=...`, lo retira del navegador y confirma mediante POST. Sin URL, el mensaje contiene solo el código para copiar.
+- Cada código tiene un único uso. Solicitar otro invalida el anterior para la misma finalidad. Un código incorrecto, usado o vencido devuelve 400.
+
+Al desplegar, actualiza también el Compose de EC2 y su archivo de entorno. El script de despliegue solo actualiza la imagen. Verifica las cuentas administrativas y revisa los accesos previos. La migración invalida los códigos antiguos, pero no revoca los JWT emitidos.
 
 ### 6.4. Productos, proveedores e imágenes
 
@@ -598,6 +610,8 @@ No se deben incorporar cambios directamente a ramas protegidas fuera del proceso
 ## 11. Estado del proyecto
 
 El backend incluye registro y perfil, autenticación JWT, administración por roles, productos, categorías, proveedores, imágenes, inventario, favoritos personales, destacados de tienda y reseñas. El catálogo admite filtros, ordenamiento y paginación opcional.
+
+La versión 1.3.1 incorpora la recuperación y verificación por correo con SMTP, exige la contraseña actual en los cambios de clave del perfil y documenta en Swagger la respuesta del login y el formato de errores. Al editar un producto, la API devuelve 404 si falta una referencia. Un borrado bloqueado por dependencias devuelve 409.
 
 La versión 1.3.0 incorpora `IntegrarCompras1797379200000` y `SeedMetodosEntrega1797379201000`. Para confirmar la versión desplegada consulta `info.version` en `/api-json`. La revisión de recuperación de contraseña, verificación de correo, HTTPS, rotación de logs y despliegue forma parte del cierre técnico. Antes de la entrega, contrasta el estado con el backlog y la versión desplegada.
 

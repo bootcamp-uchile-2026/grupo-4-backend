@@ -329,6 +329,28 @@ export class ProductosService {
     return respuesta;
   }
 
+  private async validarReferencias(
+    categoriaId?: number,
+    proveedorId?: number,
+  ): Promise<void> {
+    if (
+      categoriaId !== undefined &&
+      (categoriaId === null ||
+        !(await this.repository.manager
+          .getRepository(Categoria)
+          .existsBy({ id: categoriaId })))
+    ) {
+      throw new NotFoundException('Categoría no encontrada');
+    }
+    if (
+      proveedorId !== undefined &&
+      (proveedorId === null ||
+        !(await this.proveedoresRepository.existsBy({ id: proveedorId })))
+    ) {
+      throw new NotFoundException('Proveedor no encontrado');
+    }
+  }
+
   async create(
     dto: CreateProductoDto,
     usuario: JwtPayload,
@@ -351,19 +373,7 @@ export class ProductosService {
       throw new ForbiddenException('No tienes permisos para crear productos');
     }
 
-    if (
-      !(await this.repository.manager
-        .getRepository(Categoria)
-        .existsBy({ id: dto.categoriaId }))
-    ) {
-      throw new NotFoundException('Categoría no encontrada');
-    }
-    if (
-      usuario.role === RolUsuario.ADMIN &&
-      !(await this.proveedoresRepository.existsBy({ id: proveedorId }))
-    ) {
-      throw new NotFoundException('Proveedor no encontrado');
-    }
+    await this.validarReferencias(dto.categoriaId, proveedorId);
 
     const producto = this.repository.create({
       nombre: dto.nombre,
@@ -442,6 +452,8 @@ export class ProductosService {
         'No puedes cambiar el proveedor de un producto',
       );
     }
+
+    await this.validarReferencias(dto.categoriaId, dto.proveedorId);
 
     if (dto.nombre !== undefined) {
       producto.nombre = dto.nombre;

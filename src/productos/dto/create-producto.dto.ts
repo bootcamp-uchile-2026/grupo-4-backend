@@ -24,6 +24,7 @@ function numeroFormulario({ value }: { value: unknown }): unknown {
 
 export class CreateProductoDto {
   @ApiProperty({
+    maxLength: 180,
     example: 'Mermelada de frutilla',
     description: 'Nombre del producto',
   })

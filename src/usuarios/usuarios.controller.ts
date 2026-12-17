@@ -63,7 +63,7 @@ export class UsuariosController {
   @ApiOperation({
     summary: 'Actualizar mi perfil',
     description:
-      'Permite al usuario autenticado actualizar su nombre, apellido, teléfono, RUT, fecha de nacimiento y contraseña.',
+      'Permite al usuario autenticado actualizar su nombre, apellido, teléfono, RUT, fecha de nacimiento y contraseña. Para cambiar password se exige passwordActual.',
   })
   @ApiResponse({
     status: 200,

@@ -410,7 +410,7 @@ export class ProductosController {
   })
   @ApiResponse({
     status: 404,
-    description: 'Producto no encontrado.',
+    description: 'Producto, categoría o proveedor no encontrado.',
   })
   @ApiBearerAuth()
   @UseGuards(AuthGuard, RolesGuard)

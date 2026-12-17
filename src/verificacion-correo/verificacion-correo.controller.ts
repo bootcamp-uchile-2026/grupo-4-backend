@@ -1,100 +1,65 @@
-import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import {
+  AuthGuard,
+  type AuthenticatedRequest,
+} from '../autenticacion/guards/auth.guard';
+import { TokensCorreoService } from '../recuperacion-password/tokens-correo.service';
+import { MensajeResponseDto } from '../recuperacion-password/dto/mensaje-response.dto';
 import { ConfirmarVerificacionDto } from './dto/confirmar-verificacion.dto';
-import { EstadoVerificacionQueryDto } from './dto/estado-verificacion-query.dto';
 import { EstadoVerificacionResponseDto } from './dto/estado-verificacion-response.dto';
-import { SolicitarVerificacionDto } from './dto/solicitar-verificacion.dto';
-import { VerificacionCorreoResponseDto } from './dto/verificacion-correo-response.dto';
-import { VerificacionCorreoService } from './verificacion-correo.service';
 
 @ApiTags('Verificación de correo electrónico')
 @Controller('verificacion-correo')
 export class VerificacionCorreoController {
-  constructor(
-    private readonly verificacionCorreoService: VerificacionCorreoService,
-  ) {}
+  constructor(private readonly tokens: TokensCorreoService) {}
 
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  @Post()
+  @HttpCode(202)
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
   @ApiOperation({
-    summary: 'Solicitar verificación de correo',
-    description:
-      'Genera un token de verificación para el correo indicado. El token dura 24 horas y reemplaza al anterior si había uno pendiente.',
+    summary: 'Solicitar al correo de mi cuenta un código válido por 24 horas',
   })
-  @ApiResponse({
-    status: 201,
-    description: 'Verificación creada correctamente.',
-    type: VerificacionCorreoResponseDto,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'El email no es válido.',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'No existe un usuario con ese email.',
-  })
-  @ApiResponse({
-    status: 409,
-    description: 'El correo ya está verificado.',
-  })
-  // Endpoint pendiente de implementación
-  // @Post()
-  solicitar(
-    @Body() solicitarVerificacionDto: SolicitarVerificacionDto,
-  ): Promise<VerificacionCorreoResponseDto> {
-    return this.verificacionCorreoService.solicitar(solicitarVerificacionDto);
+  @ApiResponse({ status: 202, type: MensajeResponseDto })
+  @ApiResponse({ status: 401, description: 'Se requiere sesión.' })
+  @ApiResponse({ status: 403, description: 'Envío de correo deshabilitado.' })
+  solicitar(@Req() req: AuthenticatedRequest) {
+    return this.tokens.solicitar(req.user!.sub);
   }
 
-  @ApiOperation({
-    summary: 'Confirmar verificación de correo',
-    description: 'Marca el correo como verificado usando un token vigente.',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Correo verificado correctamente.',
-    type: EstadoVerificacionResponseDto,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'El token no tiene un formato válido o expiró.',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'El token no existe.',
-  })
-  @ApiResponse({
-    status: 409,
-    description: 'El correo ya está verificado.',
-  })
+  @Post('confirmar')
   @HttpCode(200)
-  // Endpoint pendiente de implementación
-  // @Post('confirmar')
-  confirmar(
-    @Body() confirmarVerificacionDto: ConfirmarVerificacionDto,
-  ): Promise<EstadoVerificacionResponseDto> {
-    return this.verificacionCorreoService.confirmar(confirmarVerificacionDto);
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @ApiOperation({ summary: 'Confirmar el correo con el código recibido' })
+  @ApiResponse({ status: 200, type: MensajeResponseDto })
+  @ApiResponse({ status: 400, description: 'Código no válido.' })
+  confirmar(@Body() dto: ConfirmarVerificacionDto) {
+    return this.tokens.confirmar(dto.token);
   }
 
-  @ApiOperation({
-    summary: 'Consultar estado de verificación',
-    description: 'Indica si el correo de un usuario ya fue verificado.',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Estado obtenido correctamente.',
-    type: EstadoVerificacionResponseDto,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'El email no es válido.',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'No existe un usuario con ese email.',
-  })
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
   @Get('estado')
-  estado(
-    @Query() query: EstadoVerificacionQueryDto,
-  ): Promise<EstadoVerificacionResponseDto> {
-    return this.verificacionCorreoService.estado(query.email);
+  @ApiOperation({ summary: 'Consultar la verificación de mi propia cuenta' })
+  @ApiResponse({ status: 200, type: EstadoVerificacionResponseDto })
+  @ApiResponse({ status: 401, description: 'Se requiere sesión.' })
+  estado(@Req() req: AuthenticatedRequest) {
+    return this.tokens.estado(req.user!.sub);
   }
 }

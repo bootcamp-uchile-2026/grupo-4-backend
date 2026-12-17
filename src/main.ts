@@ -1,4 +1,3 @@
-
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -10,34 +9,33 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 async function bootstrap() {
-
   const tlsDomain = process.env.TLS_DOMAIN;
-  
+
   const app = tlsDomain
-  ? await NestFactory.create(AppModule, {
-      httpsOptions: {
-        key: readFileSync(
-          join('/etc/letsencrypt/live', tlsDomain, 'privkey.pem'),
-        ),
-        cert: readFileSync(
-          join('/etc/letsencrypt/live', tlsDomain, 'fullchain.pem'),
-        ),
-      },
-    })
-  : await NestFactory.create(AppModule);
+    ? await NestFactory.create(AppModule, {
+        httpsOptions: {
+          key: readFileSync(
+            join('/etc/letsencrypt/live', tlsDomain, 'privkey.pem'),
+          ),
+          cert: readFileSync(
+            join('/etc/letsencrypt/live', tlsDomain, 'fullchain.pem'),
+          ),
+        },
+      })
+    : await NestFactory.create(AppModule);
   // Cabeceras HTTP de seguridad
   app.use(
-  helmet({
-    contentSecurityPolicy: {
-      directives: {
-        upgradeInsecureRequests: null,
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          upgradeInsecureRequests: null,
+        },
       },
-    },
-    crossOriginResourcePolicy: {
-      policy: 'cross-origin',
-    },
-  }),
-);
+      crossOriginResourcePolicy: {
+        policy: 'cross-origin',
+      },
+    }),
+  );
 
   const corsOrigins = process.env.CORS_ORIGINS ?? '*';
 
@@ -66,7 +64,7 @@ async function bootstrap() {
   const config = new DocumentBuilder()
     .setTitle('LaSobremesa API')
     .setDescription('API Backend para el ecommerce LaSobremesa')
-    .setVersion('1.3.0')
+    .setVersion('1.3.1')
     .addBearerAuth()
     .addGlobalParameters({
       in: 'header',
@@ -81,6 +79,48 @@ async function bootstrap() {
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
+
+  // El filtro global devuelve el mismo formato para los errores de la API.
+  document.components ??= {};
+  document.components.schemas ??= {};
+  document.components.schemas.ErrorApi = {
+    type: 'object',
+    required: ['statusCode', 'error', 'message', 'timestamp', 'path'],
+    properties: {
+      statusCode: { type: 'integer' },
+      error: { type: 'string' },
+      message: {
+        oneOf: [
+          { type: 'string' },
+          { type: 'array', items: { type: 'string' } },
+        ],
+      },
+      timestamp: { type: 'string', format: 'date-time' },
+      path: { type: 'string' },
+      requestId: { type: 'string' },
+    },
+  };
+  for (const ruta of Object.values(document.paths)) {
+    for (const operacion of [
+      ruta.get,
+      ruta.post,
+      ruta.put,
+      ruta.patch,
+      ruta.delete,
+    ]) {
+      if (!operacion) continue;
+      for (const [codigo, respuesta] of Object.entries(operacion.responses)) {
+        if (!respuesta) continue;
+        if (/^[45]\d{2}$/.test(codigo) && !('$ref' in respuesta)) {
+          respuesta.content ??= {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/ErrorApi' },
+            },
+          };
+        }
+      }
+    }
+  }
 
   SwaggerModule.setup('api', app, document);
 
