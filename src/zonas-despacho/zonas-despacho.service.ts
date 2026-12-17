@@ -110,10 +110,10 @@ export class ZonasDespachoService {
   /**
    * Deshabilita la zona (no se borra: los despachos históricos la referencian).
    */
-  async remove(id: number): Promise<ZonaDespachoResponseDto> {
+  async remove(id: number): Promise<void> {
     const zona = await this.buscar(id);
     zona.activa = false;
-    return this.aResponse(await this.repo.save(zona));
+    await this.repo.save(zona);
   }
 
   /**

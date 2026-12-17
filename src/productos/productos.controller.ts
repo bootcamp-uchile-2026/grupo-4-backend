@@ -88,6 +88,7 @@ export class ProductosController {
   }
 
   @ApiOperation({
+    deprecated: true,
     summary: 'Obtener productos más vendidos',
     description:
       'Ordena los productos activos por unidades vendidas. Excluye pedidos pendientes y cancelados del cálculo.',

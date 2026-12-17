@@ -4,10 +4,12 @@ cd "$(dirname "$0")/.."
 dc() { docker compose -f compose.prod.yaml -f compose.https.yaml "$@"; }
 dc config --quiet
 # Usa los volúmenes del mismo proyecto Compose. No reinicia la API ni toca MySQL.
-dc run --rm --no-deps -T --user root --entrypoint sh api -ec '
-  test -d /app/uploads
-  chown -R node:node /app/uploads
-'
+if [ "${1:-}" != "--solo-certificados" ]; then
+  dc run --rm --no-deps -T --user root --entrypoint sh api -ec '
+    test -d /app/uploads
+    chown -R node:node /app/uploads
+  '
+fi
 # El montaje de la API es de solo lectura. Certbot monta el mismo volumen en escritura.
 gid=$(dc run --rm --no-deps -T --entrypoint id api -g node)
 domain=$(dc run --rm --no-deps -T --entrypoint printenv api TLS_DOMAIN)
@@ -30,6 +32,7 @@ dc run --rm --no-deps -T --entrypoint sh certbot -ec '
 ' sh "$gid" "$domain"
 dc run --rm --no-deps -T --user node --entrypoint sh api -ec '
   test -w /app/uploads
+  test -w /app/logs
   test -r "/etc/letsencrypt/live/$TLS_DOMAIN/privkey.pem"
   test -r "/etc/letsencrypt/live/$TLS_DOMAIN/fullchain.pem"
 '

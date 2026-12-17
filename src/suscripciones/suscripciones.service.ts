@@ -116,9 +116,9 @@ export class SuscripcionesService {
     if (dto.activa !== undefined) s.activa = dto.activa;
     return this.guardar(s, dto.productosId);
   }
-  async remove(id: number): Promise<SuscripcionResponseDTO> {
+  async remove(id: number): Promise<void> {
     const s = await this.buscar(id);
     s.activa = false;
-    return this.response(await this.repo.save(s));
+    await this.repo.save(s);
   }
 }

@@ -14,6 +14,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { TipoConservacion } from '../enums/tipo-conservacion.enum';
 
 const ordenes = [
+  'ventas',
   'valoracion',
   'precio_asc',
   'precio_desc',

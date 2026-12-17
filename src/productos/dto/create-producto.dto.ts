@@ -134,7 +134,7 @@ export class CreateProductoDto {
     description: 'Tipo de conservación del producto',
   })
   @IsEnum(TipoConservacion, {
-    message: 'tipoConservacion debe ser Ambiente, Refrigerado o Congelado',
+    message: `tipoConservacion debe ser uno de: ${Object.values(TipoConservacion).join(', ')}`,
   })
   tipoConservacion: TipoConservacion;
 

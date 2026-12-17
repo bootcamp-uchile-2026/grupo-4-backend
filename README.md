@@ -92,7 +92,7 @@ Edita `.env` antes de iniciar la aplicación. Las variables disponibles en la pl
 
 En `compose.dev.yaml`, el servicio `api` se conecta a MySQL mediante el nombre de servicio `db` y el puerto interno `3306`, independientemente de `DB_HOST` y `DB_PORT` del entorno local.
 
-Las variables `ADMIN_EMAILS` y `ADMIN_PASSWORD` son necesarias para la migración que crea los administradores iniciales.
+Las variables `ADMIN_EMAILS` y `ADMIN_PASSWORD` son necesarias para la migración que crea los administradores iniciales. Una vez aplicada, cada administrador debe cambiar su clave desde el perfil. Retira `ADMIN_PASSWORD` del entorno de producción y recrea la API para que deje de recibir esa clave. Mantén `ADMIN_EMAILS` para Compose.
 
 ## 4. Ejecución en desarrollo
 
@@ -334,9 +334,15 @@ GET /productos?pagina=1&limite=9&orden=valoracion&disponible=true
 
 Si envías `pagina` o `limite`, la respuesta contiene `productos`, `total`, `pagina`, `limite` y `totalPaginas`. El total incluye solo las coincidencias de los filtros. La primera página es 1 y el límite predeterminado es 9, con un máximo de 100. Una página fuera de rango devuelve una lista vacía con los totales.
 
-Puedes enviar solo `orden` y conservar la respuesta como lista. Se admiten `valoracion` de mayor a menor, `precio_asc`, `precio_desc`, `nombre_asc`, `nombre_desc` y `recientes` por ID descendente. El ID resuelve los empates.
+Puedes enviar solo `orden` y conservar la respuesta como lista. Se admiten `ventas` por unidades vendidas en pedidos confirmados, en preparación, enviados o entregados, `valoracion` de mayor a menor, `precio_asc`, `precio_desc`, `nombre_asc`, `nombre_desc` y `recientes` por ID descendente. El ID resuelve los empates.
 
-Consulta el inventario mediante `GET /stock/{productoId}`. ADMIN y el proveedor propietario pueden establecer cantidades con `POST /stock`, actualizarlas con `PATCH /stock/{productoId}` y poner cantidad y mínimo en cero con `DELETE /stock/{productoId}`. Para agotar un producto y conservar su mínimo envía `{"cantidad":0}` al PATCH de stock.
+Consulta el inventario con `GET /productos/{productoId}/stock`. ADMIN y el proveedor propietario pueden usar `PATCH /productos/{productoId}/stock` con `cantidad`, `stockMinimo` o ambos. Para agotar un producto sin cambiar su mínimo envía `{"cantidad":0}`. Solo se permite operar sobre productos activos.
+
+Para consultar rankings usa `GET /productos?orden=ventas&limite=5` (respuesta paginada, lista en `productos`) y `GET /categorias?orden=productos&limite=5` (lista por cantidad de productos activos). Las rutas anteriores de stock y rankings siguen disponibles para la transición.
+
+En `/despachos/{despachoId}/seguimientos`, GET lista los avances del despacho accesible y POST permite a ADMIN registrar `estado` y `descripcion`. El ID se toma de la ruta. Registrar un avance puede actualizar también el estado del pedido. Las rutas de seguimiento anteriores siguen disponibles.
+
+`DELETE /zonas-despacho/{id}` y `DELETE /suscripciones/{id}` deshabilitan el registro y devuelven 204 sin cuerpo. Los clientes deben comprobar el estado HTTP antes de intentar leer JSON.
 
 ### 6.6. Favoritos, destacados y reseñas
 
@@ -452,7 +458,7 @@ docker compose -f compose.prod.yaml up -d
 
 #### Servidor EC2 con certificado existente
 
-Usa Docker Compose 2.24.4 o superior para admitir `!override`. Mantén el mismo directorio y nombre de proyecto para usar los volúmenes actuales. Copia los dos archivos Compose, `acme/server.mjs` y `scripts/preparar-permisos.sh`. El archivo privado del servidor debe incluir `DOMAIN`, la imagen y las variables SMTP si se quiere habilitar el correo. El puerto HTTPS se fija en 443 y sustituye al puerto HTTP local.
+Usa Docker Compose 2.24.4 o superior para admitir `!override`. Mantén el mismo directorio y nombre de proyecto para usar los volúmenes actuales. Copia los dos archivos Compose, `acme/server.mjs` y los dos archivos ejecutables de `scripts/`. El archivo privado del servidor debe incluir `DOMAIN`, la imagen y las variables SMTP si se quiere habilitar el correo. El puerto HTTPS se fija en 443 y sustituye al puerto HTTP local.
 
 Antes del primer cambio al usuario `node`, confirma que la imagen está disponible y que el certificado de `DOMAIN` ya existe en el volumen. El script prepara las imágenes existentes y permite al grupo de la API leer la clave y la cadena del dominio. La aplicación monta los certificados en solo lectura.
 
@@ -463,7 +469,7 @@ sh scripts/preparar-permisos.sh &&
 docker compose -f compose.prod.yaml -f compose.https.yaml up -d --no-deps acme api
 ```
 
-Verifica los dos usuarios, los puertos y el acceso HTTPS después del cambio. El contenedor ACME escucha en 8080 y se publica en el puerto 80. El cliente Certbot permanece bajo el perfil `certificates`. Conserva la tarea de renovación del servidor y comprueba la lectura del certificado antes de reiniciar la API tras renovarlo.
+Verifica los dos usuarios, los puertos y el acceso HTTPS después del cambio. El contenedor ACME escucha en 8080 y se publica en el puerto 80. El cliente Certbot permanece bajo el perfil `certificates`. Comprueba que el temporizador de renovación existente invoque `/opt/lasobremesa/scripts/renew-certificates.sh` desde el host. Evita duplicar la tarea. El script usa el bloqueo compartido con el despliegue y ejecuta Certbot. Tras renovar, ajusta los permisos, reinicia solo la API y comprueba HTTPS. Si la recarga falla, conserva la marca para reintentar. Para verificar el desafío sin renovar el certificado real, ejecuta `docker compose -f compose.prod.yaml -f compose.https.yaml run --rm --no-deps certbot renew --dry-run`.
 
 ```bash
 docker compose -f compose.prod.yaml -f compose.https.yaml ps

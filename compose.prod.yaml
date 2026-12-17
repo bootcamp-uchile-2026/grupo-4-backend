@@ -35,7 +35,7 @@ services:
       DB_NAME: ${DB_NAME:-lasobremesa}
       JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET}
       ADMIN_EMAILS: ${ADMIN_EMAILS:?Define ADMIN_EMAILS}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Define ADMIN_PASSWORD}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       CORS_ORIGINS: "${CORS_ORIGINS:?Define CORS_ORIGINS con los orígenes web autorizados}"
       SMTP_HOST: "${SMTP_HOST:-}"
       SMTP_PORT: "${SMTP_PORT:-465}"

@@ -7,6 +7,7 @@ import {
   Patch,
   Param,
   Delete,
+  HttpCode,
   Query,
   ParseIntPipe,
 } from '@nestjs/common';
@@ -166,6 +167,7 @@ export class SuscripcionesController {
     status: 403,
     description: 'Solo ADMIN puede gestionar planes.',
   })
+  @HttpCode(204)
   @Delete(':id')
   @ApiOperation({
     summary: 'Deshabilitar suscripción',
@@ -178,7 +180,7 @@ export class SuscripcionesController {
     description: 'Identificador único de la suscripción',
   })
   @ApiResponse({
-    status: 200,
+    status: 204,
     description: 'Suscripción deshabilitada correctamente.',
   })
   @ApiResponse({
@@ -189,7 +191,7 @@ export class SuscripcionesController {
     status: 404,
     description: 'Suscripción no encontrada.',
   })
-  remove(@Param('id', ParseIntPipe) id: number) {
+  remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
     return this.suscripcionesService.remove(id);
   }
 }
