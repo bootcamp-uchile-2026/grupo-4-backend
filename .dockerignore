@@ -16,3 +16,4 @@ uploads
 *.pem
 *.key
 *.patch
+logs

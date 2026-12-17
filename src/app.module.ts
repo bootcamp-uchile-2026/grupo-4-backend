@@ -1,5 +1,5 @@
 import { validarEntorno } from './common/validar-entorno';
-import { MiddlewareConsumer, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ServeStaticModule } from '@nestjs/serve-static';
@@ -20,7 +20,8 @@ import { ResenasModule } from './resenas/resenas.module';
 import { CarritoModule } from './carrito/carrito.module';
 import { StockModule } from './stock/stock.module';
 import { PedidosModule } from './pedidos/pedidos.module';
-import { RequestIdMiddleware } from './common/middleware/request-id/request-id.middleware';
+import { LoggerModule } from 'nestjs-pino';
+import { loggerConfig } from './common/logger.config';
 import { ItemsCarritoModule } from './items-carrito/items-carrito.module';
 import { DetallePedidosModule } from './detalle-pedidos/detalle-pedidos.module';
 import { EstadoPedidosModule } from './estado-pedidos/estado-pedidos.module';
@@ -47,6 +48,7 @@ import { ArchivosModule } from './archivos/archivos.module';
       validate: validarEntorno,
     }),
 
+    LoggerModule.forRoot(loggerConfig),
     ThrottlerModule.forRoot([
       {
         ttl: 60000,
@@ -114,8 +116,4 @@ import { ArchivosModule } from './archivos/archivos.module';
     },
   ],
 })
-export class AppModule {
-  configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(RequestIdMiddleware).forRoutes('*');
-  }
-}
+export class AppModule {}

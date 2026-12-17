@@ -517,19 +517,37 @@ Después de actualizar la aplicación, comprueba el estado de los contenedores:
 docker compose -f compose.prod.yaml ps
 ```
 
-Consulta los logs:
+### Trazabilidad de peticiones
+
+Pino escribe registros JSON en la consola y en `/app/logs`. Los volúmenes `logs_dev` y `logs_prod` conservan los archivos al recrear la API. `pino-roll` abre un archivo cada día y también al alcanzar 10 MB. Docker limita su propia salida a tres archivos de 10 MB por contenedor. Este límite no elimina los archivos del volumen.
+
+La API devuelve `x-request-id`. Acepta entre 1 y 64 letras ASCII, números, guiones o guiones bajos. Si falta o es inválido, genera un UUID. Usa un identificador opaco, sin datos personales. Busca el valor en `requestId` para relacionar la entrada y la salida.
 
 ```bash
-docker compose -f compose.prod.yaml logs --tail=50 api
+docker compose -f compose.dev.yaml exec api ls -lh /app/logs
+docker compose -f compose.dev.yaml exec api sh -c 'grep "demo-131" /app/logs/*.log'
 ```
 
-Una aplicación iniciada correctamente debe mostrar un mensaje similar a:
+Para reproducir el ejemplo, envía `GET /categorias` desde Swagger con `x-request-id` igual a `demo-131`. Para producción usa `-f compose.prod.yaml -f compose.https.yaml` en lugar de `-f compose.dev.yaml`.
 
-```text
-[NestApplication] Nest application successfully started
-```
+La entrada muestra el método y enmascara los campos conocidos del cuerpo con `***`. Se omiten los demás campos, encabezados, parámetros reales y consultas. La salida incluye plantilla de ruta, estado HTTP y duración en milisegundos. Si el analizador rechaza el JSON antes de llegar a Pino, el filtro registra el rechazo con el mismo identificador.
 
-También se recomienda realizar una solicitud HTTP a un endpoint disponible para verificar que la API responde correctamente.
+Los registros usan fecha UTC completa. El nivel es `info` (30) para solicitudes normales, `warn` (40) para respuestas 4xx y `error` (50) para fallos 5xx.
+
+El campo `error` de la respuesta usa códigos estables. Los clientes pueden mostrar `message` y usar `statusCode` para decidir el flujo.
+
+| HTTP | Código |
+| --- | --- |
+| 400 | `VALIDATION_ERROR` |
+| 401 | `UNAUTHORIZED` |
+| 403 | `FORBIDDEN` |
+| 404 | `NOT_FOUND` |
+| 409 | `CONFLICT` |
+| 413 | `PAYLOAD_TOO_LARGE` |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` |
+| 429 | `TOO_MANY_REQUESTS` |
+| Otros 4xx | `HTTP_ERROR` |
+| 5xx | `INTERNAL_SERVER_ERROR` |
 
 **Importante:** no cargues los seeds de desarrollo en producción. Verifica las migraciones, las variables de entorno y los secretos antes de publicar una nueva versión.
 
