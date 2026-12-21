@@ -24,6 +24,7 @@ erDiagram
     categorias {
         INT id PK
         VARCHAR_120 nombre UK
+        VARCHAR_500 descripcion
         VARCHAR_255 imagen
     }
     proveedores {

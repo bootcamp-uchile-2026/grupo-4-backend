@@ -40,6 +40,13 @@ const archivoCategoria = FileInterceptor('imagen', {
   limits: { fileSize: 1024 * 1024 },
 });
 const campos = {
+  descripcion: {
+    type: 'string',
+    maxLength: 500,
+    nullable: true,
+    description:
+      'Descripción opcional. Para quitarla envía null o un texto vacío.',
+  },
   nombre: { type: 'string', maxLength: 100, example: 'Mermeladas' },
   imagen: {
     type: 'string',

@@ -21,6 +21,9 @@ export class CategoriaResponseDto {
   @IsNotEmpty({ message: 'nombre no debe estar vacío' }) // Validar que no esté vacío
   nombre: string;
 
+  @ApiProperty({ type: String, nullable: true, maxLength: 500 })
+  descripcion: string | null;
+
   @ApiProperty({
     type: String,
     nullable: true,
