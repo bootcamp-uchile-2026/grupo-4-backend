@@ -8,7 +8,7 @@ export class CreateCheckoutDto {
     example: 1,
     minimum: 1,
     description:
-      'Dirección de despacho (de GET /datos-despacho o /direcciones). Debe ser del usuario.',
+      'Dirección de despacho (de GET /direcciones). Debe ser del usuario.',
   })
   @Type(() => Number)
   @IsInt({ message: 'direccionId debe ser un número entero' })

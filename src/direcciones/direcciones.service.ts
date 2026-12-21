@@ -23,34 +23,48 @@ export type DatosDireccion = Partial<
     | 'calle'
     | 'numero'
     | 'comuna'
+    | 'depto'
     | 'ciudad'
     | 'region'
     | 'instrucciones'
   >
 >;
 
-/**
- * Gestiona las direcciones del usuario autenticado. Los métodos "Entidad"
- * son compartidos con el módulo de datos de despacho, que expone la misma
- * tabla con más campos.
- */
 @Injectable()
 export class DireccionesService {
   constructor(
     @InjectRepository(Direccion)
     private readonly repo: Repository<Direccion>,
-    @InjectRepository(Pedido)
-    private readonly pedidos: Repository<Pedido>,
     private readonly dataSource: DataSource,
   ) {}
 
-  aResponse(d: Direccion): DireccionResponseDto {
+  private aDatos(dto: UpdateDireccionDto): DatosDireccion {
+    return {
+      calle: dto.calle,
+      numero: dto.numero,
+      comuna: dto.comuna,
+      region: dto.region,
+      ciudad: dto.ciudad,
+      depto: dto.depto,
+      alias: dto.alias,
+      nombre_receptor: dto.nombreReceptor,
+      telefono: dto.telefono,
+      instrucciones: dto.instrucciones,
+    };
+  }
+
+  private aResponse(d: Direccion): DireccionResponseDto {
     return {
       id: d.id,
       calle: d.calle,
       numero: d.numero,
       comuna: d.comuna,
-      ciudad: d.ciudad,
+      ciudad: d.ciudad ?? null,
+      depto: d.depto ?? null,
+      alias: d.alias ?? null,
+      nombreReceptor: d.nombre_receptor ?? null,
+      telefono: d.telefono ?? null,
+      instrucciones: d.instrucciones ?? null,
       region: d.region,
       esPredeterminado: d.es_predeterminada,
     };
@@ -58,7 +72,7 @@ export class DireccionesService {
 
   // ---------------------------------------------------- operaciones de entidad
 
-  async listarEntidades(usuarioId: number): Promise<Direccion[]> {
+  private async listarEntidades(usuarioId: number): Promise<Direccion[]> {
     return this.repo.find({
       where: { usuario_id: usuarioId, activa: true },
       order: { es_predeterminada: 'DESC', id: 'ASC' },
@@ -66,7 +80,7 @@ export class DireccionesService {
   }
 
   /** Dirección activa del usuario. 404 si no existe o es de otro usuario. */
-  async obtenerEntidad(
+  private async obtenerEntidad(
     usuarioId: number,
     id: number,
     manager?: EntityManager,
@@ -78,17 +92,6 @@ export class DireccionesService {
       activa: true,
     });
     if (!direccion) throw new NotFoundException('Dirección no encontrada.');
-    return direccion;
-  }
-
-  async obtenerPredeterminadaEntidad(usuarioId: number): Promise<Direccion> {
-    const direccion = await this.repo.findOneBy({
-      usuario_id: usuarioId,
-      activa: true,
-      es_predeterminada: true,
-    });
-    if (!direccion)
-      throw new NotFoundException('No tienes una dirección predeterminada.');
     return direccion;
   }
 
@@ -108,7 +111,7 @@ export class DireccionesService {
     await qb.execute();
   }
 
-  async crearEntidad(
+  private async crearEntidad(
     usuarioId: number,
     datos: DatosDireccion,
     esPredeterminada?: boolean,
@@ -134,7 +137,7 @@ export class DireccionesService {
     });
   }
 
-  async actualizarEntidad(
+  private async actualizarEntidad(
     usuarioId: number,
     id: number,
     datos: DatosDireccion,
@@ -165,9 +168,9 @@ export class DireccionesService {
 
   /**
    * Elimina la dirección. Si ya fue usada en pedidos no puede borrarse (clave
-   * foránea): se archiva y deja de mostrarse. Devuelve la dirección eliminada.
+   * foránea): se archiva y deja de mostrarse.
    */
-  async eliminar(usuarioId: number, id: number): Promise<Direccion> {
+  private async eliminar(usuarioId: number, id: number): Promise<void> {
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(Direccion);
       const direccion = await this.obtenerEntidad(usuarioId, id, manager);
@@ -185,7 +188,6 @@ export class DireccionesService {
           'Cambia primero los datos de tu suscripción vigente.',
         );
       const eraPredeterminada = direccion.es_predeterminada;
-      const copia = { ...direccion };
 
       const usada = await manager
         .getRepository(Pedido)
@@ -208,7 +210,6 @@ export class DireccionesService {
           await repo.save(reemplazo);
         }
       }
-      return copia;
     });
   }
 
@@ -228,7 +229,13 @@ export class DireccionesService {
     usuarioId: number,
     dto: CreateDireccionDto,
   ): Promise<DireccionResponseDto> {
-    return this.aResponse(await this.crearEntidad(usuarioId, { ...dto }));
+    return this.aResponse(
+      await this.crearEntidad(
+        usuarioId,
+        this.aDatos(dto),
+        dto.esPredeterminado,
+      ),
+    );
   }
 
   async update(
@@ -237,7 +244,12 @@ export class DireccionesService {
     dto: UpdateDireccionDto,
   ): Promise<DireccionResponseDto> {
     return this.aResponse(
-      await this.actualizarEntidad(usuarioId, id, { ...dto }),
+      await this.actualizarEntidad(
+        usuarioId,
+        id,
+        this.aDatos(dto),
+        dto.esPredeterminado,
+      ),
     );
   }
 

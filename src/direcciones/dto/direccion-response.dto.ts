@@ -28,9 +28,11 @@ export class DireccionResponseDto {
 
   @ApiProperty({
     example: 'Santiago',
+    type: String,
+    nullable: true,
     description: 'Ciudad de la dirección',
   })
-  ciudad: string;
+  ciudad: string | null;
 
   @ApiProperty({
     example: 'Región Metropolitana',
@@ -43,4 +45,38 @@ export class DireccionResponseDto {
     description: 'Indica si es la dirección predeterminada del usuario',
   })
   esPredeterminado: boolean;
+  @ApiProperty({ type: String, nullable: true, example: '402' })
+  depto: string | null;
+
+  @ApiProperty({
+    example: 'Casa',
+    type: String,
+    nullable: true,
+    description: 'Nombre para identificar esta dirección',
+  })
+  alias: string | null;
+
+  @ApiProperty({
+    example: 'María González',
+    type: String,
+    nullable: true,
+    description: 'Nombre de quien recibe el pedido',
+  })
+  nombreReceptor: string | null;
+
+  @ApiProperty({
+    example: '+56987654321',
+    type: String,
+    nullable: true,
+    description: 'Teléfono de contacto',
+  })
+  telefono: string | null;
+
+  @ApiProperty({
+    example: 'Dejar con conserje. Producto refrigerado.',
+    type: String,
+    nullable: true,
+    description: 'Indicaciones para el repartidor',
+  })
+  instrucciones: string | null;
 }

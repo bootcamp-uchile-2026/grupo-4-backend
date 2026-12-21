@@ -157,6 +157,10 @@ export class DireccionesController {
     status: 404,
     description: 'Dirección no encontrada.',
   })
+  @ApiResponse({
+    status: 409,
+    description: 'Dirección asociada a una suscripción vigente.',
+  })
   @Delete(':id')
   @HttpCode(204)
   remove(

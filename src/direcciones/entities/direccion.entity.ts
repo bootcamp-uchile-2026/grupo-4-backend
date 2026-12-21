@@ -33,8 +33,11 @@ export class Direccion {
   @Column({ type: 'varchar', length: 120, nullable: false })
   comuna!: string;
 
-  @Column({ type: 'varchar', length: 120, nullable: false })
-  ciudad!: string;
+  @Column({ type: 'varchar', length: 30, nullable: true })
+  depto!: string | null;
+
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  ciudad!: string | null;
 
   @Column({ type: 'varchar', length: 120, nullable: false })
   region!: string;

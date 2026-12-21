@@ -66,7 +66,7 @@ export class ConfirmacionCompraService {
           ? `Retiro en tienda desde el ${textoFecha}`
           : textoFecha,
       direccion: direccion
-        ? `${direccion.calle} ${direccion.numero}, ${direccion.comuna}`
+        ? `${direccion.calle} ${direccion.numero}${direccion.depto ? ` depto. ${direccion.depto}` : ''}, ${direccion.comuna}`
         : '',
       codigoSeguimiento: despacho?.codigo_seguimiento ?? null,
       acciones: ['Ver mi pedido', 'Volver al inicio'],
