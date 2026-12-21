@@ -4,6 +4,15 @@ import { ImagenResponseDto } from '../../archivos/dto/imagen-response.dto';
 
 export class ProductoResponseDto {
   @ApiProperty({
+    required: false,
+    minimum: 0,
+    example: 86,
+    description:
+      'Unidades vendidas. Solo se incluye al consultar con orden=ventas.',
+  })
+  unidadesVendidas?: number;
+
+  @ApiProperty({
     example: 1,
     minimum: 1,
     description: 'Identificador único del producto',

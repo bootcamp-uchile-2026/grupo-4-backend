@@ -54,7 +54,7 @@ export class CategoriasService {
           const repo = manager.getRepository(Categoria);
           const categoria =
             id === undefined
-              ? repo.create({ imagen: null })
+              ? repo.create({ imagen: null, descripcion: null })
               : await repo.findOne({
                   where: { id },
                   lock: { mode: 'pessimistic_write' },
@@ -62,6 +62,8 @@ export class CategoriasService {
           if (!categoria)
             throw new NotFoundException('Categoría no encontrada');
           if (dto.nombre !== undefined) categoria.nombre = dto.nombre;
+          if (dto.descripcion !== undefined)
+            categoria.descripcion = dto.descripcion;
           if (imagen !== undefined) {
             anterior = categoria.imagen;
             categoria.imagen = nueva;
@@ -134,8 +136,14 @@ export class CategoriasService {
     dto: UpdateCategoriaDto,
     imagen?: Express.Multer.File | null,
   ): Promise<Categoria> {
-    if (dto.nombre === undefined && imagen === undefined)
-      throw new BadRequestException('Indica un nombre o una imagen.');
+    if (
+      dto.nombre === undefined &&
+      dto.descripcion === undefined &&
+      imagen === undefined
+    )
+      throw new BadRequestException(
+        'Indica un nombre, una descripción o una imagen.',
+      );
     return this.guardar(dto, imagen, id);
   }
 

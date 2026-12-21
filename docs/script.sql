@@ -30,6 +30,7 @@ CREATE TABLE usuarios (
 CREATE TABLE categorias (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(120) NOT NULL UNIQUE,
+    descripcion VARCHAR(500) NULL,
     imagen VARCHAR(255) NULL
 );
 

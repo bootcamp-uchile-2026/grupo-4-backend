@@ -183,7 +183,7 @@ export class ProductosService {
     }
 
     if (query.categoriaId !== undefined) {
-      qb.andWhere('producto.categoria_id = :categoriaId', {
+      qb.andWhere('producto.categoria_id IN (:...categoriaId)', {
         categoriaId: query.categoriaId,
       });
     }
@@ -285,18 +285,35 @@ export class ProductosService {
     // El ID desempata para que las páginas tengan un orden estable.
     qb.addOrderBy('producto.id', query.orden === 'recientes' ? 'DESC' : 'ASC');
 
-    if (query.pagina === undefined && query.limite === undefined) {
-      return this.toResponses(await qb.getMany());
-    }
-
+    const paginar = query.pagina !== undefined || query.limite !== undefined;
     const pagina = query.pagina ?? 1;
     const limite = query.limite ?? 9;
-    const [productos, total] = await qb
-      .skip((pagina - 1) * limite)
-      .take(limite)
-      .getManyAndCount();
+    if (paginar) qb.skip((pagina - 1) * limite).take(limite);
+
+    let productos: ProductoResponseDto[];
+    if (query.orden === 'ventas') {
+      // Recuperar el mismo agregado que usa el ranking, sin consultas por producto.
+      const { raw, entities } = await qb.getRawAndEntities<{
+        producto_id: number;
+        unidadesVendidas: string | number;
+      }>();
+      const ventas = new Map(
+        raw.map((fila) => [
+          Number(fila.producto_id),
+          Number(fila.unidadesVendidas),
+        ]),
+      );
+      productos = (await this.toResponses(entities)).map((p) => ({
+        ...p,
+        unidadesVendidas: ventas.get(p.id) ?? 0,
+      }));
+    } else {
+      productos = await this.toResponses(await qb.getMany());
+    }
+    if (!paginar) return productos;
+    const total = await qb.getCount();
     return {
-      productos: await this.toResponses(productos),
+      productos,
       total,
       pagina,
       limite,

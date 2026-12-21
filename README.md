@@ -195,7 +195,7 @@ npm run migration:revert
 
 La generación de nuevas migraciones utiliza el script `migration:generate` y requiere indicar una ruta de salida según la modificación realizada.
 
-Las nueve migraciones cubren el esquema inicial, los roles, los administradores, las imágenes, las categorías, los datos personales, la ubicación de proveedores, la integración de compras y los métodos de entrega iniciales. Para comprobar cuáles se aplicaron en desarrollo ejecuta:
+Las migraciones de `db/migrations` mantienen el esquema y los datos iniciales del proyecto. Para comprobar cuáles se aplicaron en desarrollo ejecuta:
 
 ```bash
 docker compose -f compose.dev.yaml exec api npm run typeorm -- migration:show
@@ -328,7 +328,11 @@ Los archivos se guardan en `/app/uploads` dentro del contenedor y sus referencia
 
 #### Categorías e imágenes
 
-ADMIN puede crear y editar categorías con JSON o con `multipart/form-data` en `POST /categorias` y `PATCH /categorias/{id}`. Usa `nombre` y el archivo opcional `imagen` (JPG, PNG o WEBP de hasta 1 MB). Una imagen nueva reemplaza la anterior. Omitirla conserva la actual. `DELETE /categorias/{id}/imagen` retira solo la imagen. El campo `imagen` devuelve una ruta relativa a la API o `null`.
+ADMIN puede crear y editar categorías con JSON o con `multipart/form-data` en `POST /categorias` y `PATCH /categorias/{id}`. Usa `nombre`, una `descripcion` opcional de hasta 500 caracteres y el archivo opcional `imagen` (JPG, PNG o WEBP de hasta 1 MB). Una imagen nueva reemplaza la anterior. Omitirla conserva la actual. `DELETE /categorias/{id}/imagen` retira solo la imagen. El campo `imagen` devuelve una ruta relativa a la API o `null`.
+
+Al editar una categoría, omitir `descripcion` conserva el texto y enviar `null` o texto vacío lo elimina.
+
+Cada producto pertenece a una categoría. Para buscar en varias, repite el parámetro en la consulta, por ejemplo `GET /productos?categoriaId=1&categoriaId=2&pagina=1&limite=9`. Se incluyen los productos de cualquiera de las categorías antes de paginar. Los ID repetidos no duplican productos. Para buscar en todas, omite el parámetro. Al crear o editar un producto, `categoriaId` sigue siendo un número.
 
 `GET /productos` devuelve una lista de productos activos. Admite los filtros `nombre`, `categoriaId`, `proveedorId`, `precioMin`, `precioMax`, `tipoConservacion`, `tieneDescuento`, `disponible` y `destacado`. Los filtros de precio se aplican al precio base. El orden por precio considera el descuento.
 
@@ -338,7 +342,7 @@ GET /productos?pagina=1&limite=9&orden=valoracion&disponible=true
 
 Si envías `pagina` o `limite`, la respuesta contiene `productos`, `total`, `pagina`, `limite` y `totalPaginas`. El total incluye solo las coincidencias de los filtros. La primera página es 1 y el límite predeterminado es 9, con un máximo de 100. Una página fuera de rango devuelve una lista vacía con los totales.
 
-Puedes enviar solo `orden` y conservar la respuesta como lista. Se admiten `ventas` por unidades vendidas en pedidos confirmados, en preparación, enviados o entregados, `valoracion` de mayor a menor, `precio_asc`, `precio_desc`, `nombre_asc`, `nombre_desc` y `recientes` por ID descendente. El ID resuelve los empates.
+Puedes enviar solo `orden` y conservar la respuesta como lista. Se admiten `ventas` por unidades vendidas en pedidos confirmados, en preparación, enviados o entregados, `valoracion` de mayor a menor, `precio_asc`, `precio_desc`, `nombre_asc`, `nombre_desc` y `recientes` por ID descendente. El ID resuelve los empates. Solo con `orden=ventas` cada producto incluye `unidadesVendidas`, incluso si el valor es cero.
 
 Consulta el inventario con `GET /productos/{productoId}/stock`. ADMIN y el proveedor propietario pueden usar `PATCH /productos/{productoId}/stock` con `cantidad`, `stockMinimo` o ambos. Para agotar un producto sin cambiar su mínimo envía `{"cantidad":0}`. Solo se permite operar sobre productos activos.
 

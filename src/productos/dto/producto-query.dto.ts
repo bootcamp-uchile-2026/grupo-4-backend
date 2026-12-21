@@ -1,5 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  IsArray,
+  ArrayNotEmpty,
   IsBoolean,
   IsEnum,
   IsInt,
@@ -74,19 +76,31 @@ export class ProductoQueryDto {
   nombre?: string;
 
   @ApiPropertyOptional({
-    description: 'ID de la categoría',
-    example: 1,
-    minimum: 1,
+    type: [Number],
+    example: [1, 2],
+    description:
+      'Repite categoriaId para incluir cualquiera de las categorías seleccionadas. Ejemplo: categoriaId=1&categoriaId=2.',
   })
-  @Type(() => Number)
+  @Transform(({ value }: { value: unknown }) => {
+    const ids: unknown[] = Array.isArray(value) ? value : [value];
+    return [
+      ...new Set(
+        ids.map((id) =>
+          typeof id === 'string' && /^\d+$/.test(id) ? Number(id) : NaN,
+        ),
+      ),
+    ];
+  })
   @IsOptional()
-  @IsInt({
-    message: 'categoriaId debe ser un número entero',
+  @IsArray()
+  @ArrayNotEmpty({ message: 'Indica al menos una categoría' })
+  @IsInt({ each: true, message: 'Cada categoriaId debe ser un entero' })
+  @Min(1, { each: true, message: 'Cada categoriaId debe ser mayor que cero' })
+  @Max(4294967295, {
+    each: true,
+    message: 'categoriaId supera el máximo permitido',
   })
-  @Min(1, {
-    message: 'categoriaId debe ser mayor o igual a 1',
-  })
-  categoriaId?: number;
+  categoriaId?: number[];
 
   @ApiPropertyOptional({
     description: 'ID del proveedor',
