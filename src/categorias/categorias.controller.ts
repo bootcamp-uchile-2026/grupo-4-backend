@@ -1,6 +1,8 @@
 import { CategoriaQueryDto } from './dto/categoria-query.dto';
 import {
   Controller,
+  UploadedFile,
+  UseInterceptors,
   HttpCode,
   Get,
   Post,
@@ -14,6 +16,8 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiConsumes,
+  ApiBody,
   ApiOperation,
   ApiParam,
   ApiResponse,
@@ -29,6 +33,20 @@ import { AuthGuard } from '../autenticacion/guards/auth.guard';
 import { RolesGuard } from '../autenticacion/guards/roles.guard';
 import { Roles } from '../autenticacion/decorators/roles.decorator';
 import { RolUsuario } from '../usuarios/enums/rol-usuario.enum';
+
+import { FileInterceptor } from '@nestjs/platform-express';
+
+const archivoCategoria = FileInterceptor('imagen', {
+  limits: { fileSize: 1024 * 1024 },
+});
+const campos = {
+  nombre: { type: 'string', maxLength: 100, example: 'Mermeladas' },
+  imagen: {
+    type: 'string',
+    format: 'binary',
+    description: 'JPG, PNG o WEBP de hasta 1 MB. Solo en multipart/form-data.',
+  },
+};
 
 @ApiTags('Categorias')
 @Controller('categorias')
@@ -113,11 +131,18 @@ export class CategoriasController {
   @ApiBearerAuth()
   @UseGuards(AuthGuard, RolesGuard)
   @Roles(RolUsuario.ADMIN)
+  @ApiConsumes('multipart/form-data', 'application/json')
+  @ApiBody({
+    schema: { type: 'object', properties: campos, required: ['nombre'] },
+  })
+  @ApiResponse({ status: 413, description: 'La imagen supera 1 MB.' })
+  @UseInterceptors(archivoCategoria)
   @Post()
   create(
     @Body() createCategoriaDto: CreateCategoriaDto,
+    @UploadedFile() imagen?: Express.Multer.File,
   ): Promise<CategoriaResponseDto> {
-    return this.categoriasService.create(createCategoriaDto);
+    return this.categoriasService.create(createCategoriaDto, imagen);
   }
 
   @ApiOperation({
@@ -159,12 +184,29 @@ export class CategoriasController {
   @ApiBearerAuth()
   @UseGuards(AuthGuard, RolesGuard)
   @Roles(RolUsuario.ADMIN)
+  @ApiConsumes('multipart/form-data', 'application/json')
+  @ApiBody({ schema: { type: 'object', properties: campos } })
+  @ApiResponse({ status: 413, description: 'La imagen supera 1 MB.' })
+  @UseInterceptors(archivoCategoria)
   @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateCategoriaDto: UpdateCategoriaDto,
+    @UploadedFile() imagen?: Express.Multer.File,
   ): Promise<CategoriaResponseDto> {
-    return this.categoriasService.update(id, updateCategoriaDto);
+    return this.categoriasService.update(id, updateCategoriaDto, imagen);
+  }
+
+  @ApiOperation({ summary: 'Retirar la imagen sin eliminar la categoría' })
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RolUsuario.ADMIN)
+  @Delete(':id/imagen')
+  @HttpCode(204)
+  @ApiResponse({ status: 204, description: 'Categoría sin imagen.' })
+  @ApiResponse({ status: 404, description: 'Categoría no encontrada.' })
+  async retirarImagen(@Param('id', ParseIntPipe) id: number): Promise<void> {
+    await this.categoriasService.update(id, {}, null);
   }
 
   @ApiOperation({

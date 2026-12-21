@@ -20,4 +20,11 @@ export class CategoriaResponseDto {
   @IsString({ message: 'nombre debe ser una cadena de texto' }) // Validar que sea una cadena de texto
   @IsNotEmpty({ message: 'nombre no debe estar vacío' }) // Validar que no esté vacío
   nombre: string;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Ruta pública de la imagen de categoría',
+  })
+  imagen: string | null;
 }

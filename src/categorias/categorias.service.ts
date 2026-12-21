@@ -1,8 +1,11 @@
 import {
   ConflictException,
+  BadRequestException,
+  Logger,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ArchivosService } from '../archivos/archivos.service';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Categoria } from './entities/categoria.entity';
@@ -12,19 +15,66 @@ import { UpdateCategoriaDto } from './dto/update-categoria.dto';
 @Injectable()
 export class CategoriasService {
   constructor(
+    private readonly archivos: ArchivosService,
     @InjectRepository(Categoria)
     private readonly categoriasRepository: Repository<Categoria>,
   ) {}
 
-  async create(dto: CreateCategoriaDto): Promise<Categoria> {
-    const categoria = this.categoriasRepository.create(dto);
+  async create(
+    dto: CreateCategoriaDto,
+    imagen?: Express.Multer.File,
+  ): Promise<Categoria> {
+    return this.guardar(dto, imagen);
+  }
 
+  private async limpiar(ruta: string | null) {
+    if (!ruta) return;
     try {
-      return await this.categoriasRepository.save(categoria);
+      await this.archivos.eliminarImagen(ruta);
+    } catch {
+      Logger.warn(
+        'No se pudo retirar una imagen de categoría del disco.',
+        CategoriasService.name,
+      );
+    }
+  }
+
+  private async guardar(
+    dto: UpdateCategoriaDto,
+    imagen?: Express.Multer.File | null,
+    id?: number,
+  ): Promise<Categoria> {
+    const nueva = imagen
+      ? (await this.archivos.guardarImagen(imagen, 'categorias')).ruta
+      : null;
+    let anterior: string | null = null;
+    try {
+      const guardada = await this.categoriasRepository.manager.transaction(
+        async (manager) => {
+          const repo = manager.getRepository(Categoria);
+          const categoria =
+            id === undefined
+              ? repo.create({ imagen: null })
+              : await repo.findOne({
+                  where: { id },
+                  lock: { mode: 'pessimistic_write' },
+                });
+          if (!categoria)
+            throw new NotFoundException('Categoría no encontrada');
+          if (dto.nombre !== undefined) categoria.nombre = dto.nombre;
+          if (imagen !== undefined) {
+            anterior = categoria.imagen;
+            categoria.imagen = nueva;
+          }
+          return repo.save(categoria);
+        },
+      );
+      await this.limpiar(anterior);
+      return guardada;
     } catch (error) {
-      if (this.isDuplicate(error)) {
+      await this.limpiar(nueva);
+      if (this.isDuplicate(error))
         throw new ConflictException('Ya existe una categoría con ese nombre');
-      }
       throw error;
     }
   }
@@ -79,25 +129,32 @@ export class CategoriasService {
     return categoria;
   }
 
-  async update(id: number, dto: UpdateCategoriaDto): Promise<Categoria> {
-    const categoria = await this.findOne(id);
-    Object.assign(categoria, dto);
-
-    try {
-      return await this.categoriasRepository.save(categoria);
-    } catch (error) {
-      if (this.isDuplicate(error)) {
-        throw new ConflictException('Ya existe una categoría con ese nombre');
-      }
-      throw error;
-    }
+  async update(
+    id: number,
+    dto: UpdateCategoriaDto,
+    imagen?: Express.Multer.File | null,
+  ): Promise<Categoria> {
+    if (dto.nombre === undefined && imagen === undefined)
+      throw new BadRequestException('Indica un nombre o una imagen.');
+    return this.guardar(dto, imagen, id);
   }
 
   async remove(id: number): Promise<void> {
-    const categoria = await this.findOne(id);
-
     try {
-      await this.categoriasRepository.remove(categoria);
+      const ruta = await this.categoriasRepository.manager.transaction(
+        async (manager) => {
+          const repo = manager.getRepository(Categoria);
+          const categoria = await repo.findOne({
+            where: { id },
+            lock: { mode: 'pessimistic_write' },
+          });
+          if (!categoria)
+            throw new NotFoundException('Categoría no encontrada');
+          await repo.remove(categoria);
+          return categoria.imagen;
+        },
+      );
+      await this.limpiar(ruta);
     } catch (error) {
       if (
         typeof error === 'object' &&

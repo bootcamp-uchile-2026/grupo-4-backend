@@ -29,7 +29,8 @@ CREATE TABLE usuarios (
 
 CREATE TABLE categorias (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    nombre VARCHAR(120) NOT NULL UNIQUE
+    nombre VARCHAR(120) NOT NULL UNIQUE,
+    imagen VARCHAR(255) NULL
 );
 
 CREATE TABLE proveedores (
