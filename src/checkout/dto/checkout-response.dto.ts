@@ -59,6 +59,12 @@ export class ResumenCheckoutResponseDto {
     description: 'Costo de envío (null si aún no se elige método)',
   })
   costoEnvio: number | null;
+  @ApiProperty({
+    example: 3000,
+    minimum: 0,
+    description: 'Descuento de suscripción en pesos ya aplicado al despacho.',
+  })
+  descuentoDespacho: number;
 
   @ApiProperty({
     example: 36970,

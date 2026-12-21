@@ -405,7 +405,11 @@ Un ADMIN puede crear pedidos manuales con `POST /pedidos` y avanzar un pedido co
 
 Las consultas de planes son públicas. Crear, modificar o deshabilitar planes requiere un JWT de ADMIN. El campo `productosId` debe contener identificadores numéricos de productos existentes, sin repetir. El plan y sus productos se guardan en una transacción. La gestión de planes no realiza cobros recurrentes.
 
-Los planes incluyen `productosMes`, `regalosKit`, `maxEntregas` y `topeDespachoExtra` (pesos por un despacho adicional al mes). El tope describe el beneficio del plan. El checkout no lo descuenta automáticamente.
+Los planes incluyen `productosMes`, `regalosKit`, `maxEntregas` y `topeDespachoExtra` (pesos por un despacho adicional al mes). El checkout aplica el beneficio automáticamente en la primera compra adicional con despacho a domicilio de costo positivo del mes calendario en Chile. El plan y la suscripción deben estar activos. Una pausa deja de regir al llegar la fecha de reanudación.
+
+En Los malos pa' la fiesta se descuentan hasta $5.000. Un envío de $3.000 queda gratis y uno de $7.000 queda en $2.000. El resumen, el pedido y la confirmación informan `descuentoDespacho` en pesos. El descuento ya está aplicado en `costoEnvio` y `total`.
+
+El resumen no reserva el beneficio. Al confirmar se recalcula dentro de la transacción. El uso es único por usuario y mes, aunque cambie de plan. Un pago rechazado o un envío ya gratuito no lo consume. Al cancelar el pedido se libera el uso de ese mes, sin acumularlo para otro mes. Los pedidos manuales de administración quedan fuera.
 
 | Plan | Precio inicial | Productos al mes | Regalos | Entregas | Tope adicional |
 |---|---:|---:|---:|---|---:|

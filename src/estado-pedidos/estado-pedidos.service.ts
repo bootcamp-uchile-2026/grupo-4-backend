@@ -217,7 +217,10 @@ export class EstadoPedidosService {
 
     const anteriorDb = pedido.estado;
     pedido.estado = ESTADO_PEDIDO_A_DB[nuevo];
-    await manager.update(Pedido, pedido.id, { estado: pedido.estado });
+    await manager.update(Pedido, pedido.id, {
+      estado: pedido.estado,
+      ...(nuevo === EstadoPedido.CANCELADO ? { mes_beneficio: null } : {}),
+    });
     await manager.insert(HistorialEstadoPedido, {
       pedido_id: pedido.id,
       estado_anterior: anteriorDb,

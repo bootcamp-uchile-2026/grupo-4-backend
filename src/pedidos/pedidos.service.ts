@@ -19,6 +19,8 @@ import {
   EvaluacionEntrega,
   MetodosEntregaService,
 } from '../metodos-entrega/metodos-entrega.service';
+import { SuscripcionUsuario } from '../suscripciones/entities/suscripcion-usuario.entity';
+import { TipoEntrega } from '../metodos-entrega/enum/tipos-entrega.enum';
 import { Producto } from '../productos/entities/producto.entity';
 import { Usuario } from '../usuarios/entities/usuario.entity';
 import { CreatePedidoDto } from './dto/create-pedido.dto';
@@ -39,6 +41,7 @@ export interface EntradaPedido {
   items: { productoId: number; cantidad: number }[];
   /** Usuario que ejecuta la operación (cliente o ADMIN), para el historial. */
   creadoPorId: number;
+  desdeCheckout?: boolean;
 }
 
 export interface PedidoCreado {
@@ -58,6 +61,50 @@ export class PedidosService {
     private readonly metodosEntrega: MetodosEntregaService,
     private readonly estados: EstadoPedidosService,
   ) {}
+
+  // La consulta del resumen no reserva el beneficio. El checkout ya bloqueó
+  // el carrito y vuelve a calcularlo dentro de la transacción de pago.
+  async beneficioDespacho(
+    manager: EntityManager,
+    usuarioId: number,
+    e: EvaluacionEntrega,
+  ) {
+    if (
+      !e.disponible ||
+      e.metodo.tipo !== TipoEntrega.DOMICILIO ||
+      e.costoCentavos <= 0
+    )
+      return null;
+    const hoy = hoyISO();
+    const mes = hoy.slice(0, 7);
+    const s = await manager.findOne(SuscripcionUsuario, {
+      where: { usuario_id: usuarioId, estado: In(['ACTIVA', 'PAUSADA']) },
+      relations: { rel_suscripcion: true },
+      order: { id: 'DESC' },
+      ...(manager.queryRunner?.isTransactionActive
+        ? { lock: { mode: 'pessimistic_read' as const } }
+        : {}),
+    });
+    if (
+      !s ||
+      hoyISO(s.fecha_inicio) > hoy ||
+      (s.estado === 'PAUSADA' && (!s.pausa_hasta || s.pausa_hasta > hoy))
+    )
+      return null;
+    const plan = s.rel_suscripcion;
+    if (!plan.activa || !plan.tope_despacho_extra) return null;
+    if (
+      await manager.existsBy(Pedido, {
+        usuario_id: usuarioId,
+        mes_beneficio: mes,
+      })
+    )
+      return null;
+    return {
+      mes,
+      centavos: Math.min(e.costoCentavos, aCentavos(plan.tope_despacho_extra)),
+    };
+  }
 
   // -------------------------------------------------------------- mapeo
 
@@ -84,6 +131,7 @@ export class PedidosService {
       totalItems: items.reduce((suma, i) => suma + i.cantidad, 0),
       subtotal: centavosAPesos(subtotalCentavos),
       costoEnvio: Number(pedido.costo_envio),
+      descuentoDespacho: Number(pedido.descuento_despacho),
       totalPrice: Number(pedido.total),
       direccionId: pedido.direccion_id,
       metodoEntregaId: pedido.metodo_entrega_id ?? null,
@@ -240,7 +288,12 @@ export class PedidosService {
       return { producto, cantidad, unitario, subtotal: unitario * cantidad };
     });
     const subtotal = detalle.reduce((suma, d) => suma + d.subtotal, 0);
-    const total = subtotal + evaluacion.costoCentavos;
+    const beneficio = entrada.desdeCheckout
+      ? await this.beneficioDespacho(manager, entrada.usuarioId, evaluacion)
+      : null;
+    const descuento = beneficio?.centavos ?? 0;
+    const costoEnvio = evaluacion.costoCentavos - descuento;
+    const total = subtotal + costoEnvio;
 
     const guardado = await manager.getRepository(Pedido).save(
       manager.getRepository(Pedido).create({
@@ -249,7 +302,9 @@ export class PedidosService {
         metodo_entrega_id: entrada.metodoEntregaId,
         estado: 'PENDING',
         total: centavosADecimal(total),
-        costo_envio: centavosADecimal(evaluacion.costoCentavos),
+        costo_envio: centavosADecimal(costoEnvio),
+        descuento_despacho: centavosADecimal(descuento),
+        mes_beneficio: beneficio?.mes ?? null,
       }),
     );
 

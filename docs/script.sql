@@ -152,6 +152,8 @@ CREATE TABLE metodos_entrega (
 CREATE TABLE pedidos (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     costo_envio DECIMAL(12,2) NOT NULL DEFAULT 0,
+    descuento_despacho DECIMAL(12,2) NOT NULL DEFAULT 0,
+    mes_beneficio CHAR(7) NULL,
     usuario_id INT UNSIGNED NOT NULL,
     direccion_id INT UNSIGNED NOT NULL,
     metodo_entrega_id INT UNSIGNED NULL,
@@ -160,7 +162,8 @@ CREATE TABLE pedidos (
     creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
     FOREIGN KEY (direccion_id) REFERENCES direcciones(id),
-    FOREIGN KEY (metodo_entrega_id) REFERENCES metodos_entrega(id)
+    FOREIGN KEY (metodo_entrega_id) REFERENCES metodos_entrega(id),
+    UNIQUE KEY uq_pedido_beneficio (usuario_id, mes_beneficio)
 );
 
 CREATE TABLE pedido_items (
