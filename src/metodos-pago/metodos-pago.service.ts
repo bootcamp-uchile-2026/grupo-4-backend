@@ -5,7 +5,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, Repository } from 'typeorm';
+import { SuscripcionUsuario } from '../suscripciones/entities/suscripcion-usuario.entity';
+import { DataSource, EntityManager, Repository, In } from 'typeorm';
 import { Pago } from '../pedidos/entities/pago.entity';
 import {
   PasarelaSimuladaService,
@@ -185,6 +186,19 @@ export class MetodosPagoService {
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(MetodosPago);
       const metodo = await this.obtenerEntidad(usuarioId, id, manager);
+      await repo.findOneOrFail({
+        where: { id, usuario_id: usuarioId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (
+        await manager.findOne(SuscripcionUsuario, {
+          where: { metodo_pago_id: id, estado: In(['ACTIVA', 'PAUSADA']) },
+          lock: { mode: 'pessimistic_read' },
+        })
+      )
+        throw new ConflictException(
+          'Cambia primero los datos de tu suscripción vigente.',
+        );
       const respuesta = this.aResponse(metodo);
 
       const usado = await manager

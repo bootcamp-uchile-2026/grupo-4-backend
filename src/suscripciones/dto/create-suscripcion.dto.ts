@@ -1,7 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
+  ValidateIf,
   ArrayUnique,
   MaxLength,
   Max,
@@ -13,6 +14,56 @@ import {
 } from 'class-validator';
 
 export class CreateSuscripcionDto {
+  @ApiPropertyOptional({
+    example: 4,
+    minimum: 1,
+    maximum: 4294967295,
+    description:
+      'Productos al mes. Si no se fija, se usa el total de unidades asociadas.',
+  })
+  @ValidateIf((_, valor: unknown) => valor !== undefined)
+  @IsInt()
+  @Min(1)
+  @Max(4294967295)
+  productosMes?: number;
+
+  @ApiPropertyOptional({
+    example: 1,
+    minimum: 0,
+    maximum: 3,
+    description: 'Regalos que se eligen al contratar el plan.',
+  })
+  @ValidateIf((_, valor: unknown) => valor !== undefined)
+  @IsInt()
+  @Min(0)
+  @Max(3)
+  regalosKit?: number;
+
+  @ApiPropertyOptional({
+    example: 1,
+    minimum: 1,
+    maximum: 2,
+    description: 'Máximo de entregas mensuales.',
+  })
+  @ValidateIf((_, valor: unknown) => valor !== undefined)
+  @IsInt()
+  @Min(1)
+  @Max(2)
+  maxEntregas?: number;
+
+  @ApiPropertyOptional({
+    example: 0,
+    minimum: 0,
+    maximum: 4294967295,
+    description:
+      'Tope en pesos para un despacho adicional al mes. Cero indica que el plan no incluye este beneficio.',
+  })
+  @ValidateIf((_, valor: unknown) => valor !== undefined)
+  @IsInt()
+  @Min(0)
+  @Max(4294967295)
+  topeDespachoExtra?: number;
+
   @ApiProperty({
     type: String,
     example: 'Esta caja satisfacerá tus deseos en cuanto a...',

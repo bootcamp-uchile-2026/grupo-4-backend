@@ -250,6 +250,10 @@ CREATE TABLE suscripciones (
     nombre VARCHAR(150) NOT NULL,
     descripcion TEXT,
     precio DECIMAL(12,2) NOT NULL,
+    productos_mes INT UNSIGNED NULL,
+    regalos_kit TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    max_entregas TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    tope_despacho_extra INT UNSIGNED NOT NULL DEFAULT 0,
     activa BOOLEAN NOT NULL DEFAULT TRUE
 );
 
@@ -260,16 +264,6 @@ CREATE TABLE suscripcion_productos (
     PRIMARY KEY (suscripcion_id,producto_id),
     FOREIGN KEY (suscripcion_id) REFERENCES suscripciones(id) ON DELETE CASCADE,
     FOREIGN KEY (producto_id) REFERENCES productos(id)
-);
-
-CREATE TABLE suscripciones_usuarios (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    usuario_id INT UNSIGNED NOT NULL,
-    suscripcion_id INT UNSIGNED NOT NULL,
-    fecha_inicio TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    estado VARCHAR(30) NOT NULL DEFAULT 'ACTIVA',
-    FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
-    FOREIGN KEY (suscripcion_id) REFERENCES suscripciones(id)
 );
 
 CREATE TABLE metodos_pago (
@@ -286,6 +280,24 @@ CREATE TABLE metodos_pago (
     vencimiento_anio SMALLINT UNSIGNED,
     es_predeterminado BOOLEAN NOT NULL DEFAULT FALSE,
     FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+);
+
+CREATE TABLE suscripciones_usuarios (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT UNSIGNED NOT NULL,
+    suscripcion_id INT UNSIGNED NOT NULL,
+    fecha_inicio TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    estado VARCHAR(30) NOT NULL DEFAULT 'ACTIVA',
+    direccion_id INT UNSIGNED NULL,
+    metodo_pago_id INT UNSIGNED NULL,
+    estilo_kit VARCHAR(12) NULL,
+    regalos JSON NULL,
+    dias_entrega JSON NULL,
+    pausa_hasta DATE NULL,
+    CONSTRAINT fk_su_direccion FOREIGN KEY (direccion_id) REFERENCES direcciones(id),
+    CONSTRAINT fk_su_metodo FOREIGN KEY (metodo_pago_id) REFERENCES metodos_pago(id),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+    FOREIGN KEY (suscripcion_id) REFERENCES suscripciones(id)
 );
 
 CREATE TABLE pagos (

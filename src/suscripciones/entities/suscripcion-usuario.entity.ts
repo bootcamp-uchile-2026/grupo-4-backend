@@ -29,6 +29,15 @@ export class SuscripcionUsuario {
   @Column({ type: 'varchar', length: 30, nullable: false, default: 'ACTIVA' })
   estado!: string;
 
+  @Column({ type: 'int', unsigned: true, nullable: true }) direccion_id!:
+    number | null;
+  @Column({ type: 'int', unsigned: true, nullable: true }) metodo_pago_id!:
+    number | null;
+  @Column({ type: 'varchar', length: 12, nullable: true }) estilo_kit!:
+    string | null;
+  @Column({ type: 'json', nullable: true }) regalos!: string[] | null;
+  @Column({ type: 'json', nullable: true }) dias_entrega!: number[] | null;
+  @Column({ type: 'date', nullable: true }) pausa_hasta!: string | null;
   @ManyToOne(() => Usuario, { nullable: false, onDelete: 'NO ACTION' })
   @JoinColumn({ name: 'usuario_id', referencedColumnName: 'id' })
   rel_usuario!: Usuario;

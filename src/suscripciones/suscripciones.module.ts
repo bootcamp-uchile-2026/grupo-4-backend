@@ -7,6 +7,9 @@ import { Module } from '@nestjs/common';
 import { SuscripcionesService } from './suscripciones.service';
 import { SuscripcionesController } from './suscripciones.controller';
 
+import { MiSuscripcionController } from './mi-suscripcion.controller';
+import { MiSuscripcionService } from './mi-suscripcion.service';
+
 @Module({
   imports: [
     AutenticacionModule,
@@ -16,7 +19,7 @@ import { SuscripcionesController } from './suscripciones.controller';
       Suscripcion,
     ]),
   ],
-  controllers: [SuscripcionesController],
-  providers: [SuscripcionesService],
+  controllers: [SuscripcionesController, MiSuscripcionController],
+  providers: [SuscripcionesService, MiSuscripcionService],
 })
 export class SuscripcionesModule {}
