@@ -43,6 +43,12 @@ export class PedidoResponseDto {
     description: 'Costo de envío cobrado',
   })
   costoEnvio: number;
+  @ApiProperty({
+    example: 3000,
+    minimum: 0,
+    description: 'Descuento de suscripción en pesos ya aplicado al despacho.',
+  })
+  descuentoDespacho: number;
 
   @ApiProperty({
     example: 36970,

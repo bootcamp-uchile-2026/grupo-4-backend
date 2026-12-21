@@ -1,6 +1,7 @@
 import {
   Column,
   Entity,
+  Index,
   PrimaryGeneratedColumn,
   ManyToOne,
   JoinColumn,
@@ -11,7 +12,13 @@ import { MetodosEntrega } from '../../metodos-entrega/entities/metodos-entrega.e
 import type { EstadoPedidoDb } from '../enums/estado-pedido.enum';
 
 @Entity('pedidos')
+@Index('uq_pedido_beneficio', ['usuario_id', 'mes_beneficio'], { unique: true })
 export class Pedido {
+  @Column({ type: 'decimal', precision: 12, scale: 2, default: 0 })
+  descuento_despacho!: string;
+  @Column({ type: 'char', length: 7, nullable: true })
+  mes_beneficio!: string | null;
+
   @PrimaryGeneratedColumn({ type: 'int', unsigned: true })
   id!: number;
 

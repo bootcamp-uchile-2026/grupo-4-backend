@@ -105,6 +105,7 @@ export class CheckoutService {
 
     let metodoEntrega: ResumenCheckoutResponseDto['metodoEntrega'] = null;
     let costoCentavos: number | null = null;
+    let descuento = 0;
     if (dto.metodoEntregaId !== undefined && items.length) {
       const direccion =
         dto.direccionId !== undefined
@@ -121,7 +122,19 @@ export class CheckoutService {
         problemas.push(
           `El método de entrega "${evaluacion.metodo.nombre}" no está disponible: ${evaluacion.motivoNoDisponible}`,
         );
-      else costoCentavos = evaluacion.costoCentavos;
+      else {
+        const beneficio = await this.pedidosService.beneficioDespacho(
+          manager,
+          actor.id,
+          evaluacion,
+        );
+        descuento = beneficio?.centavos ?? 0;
+        costoCentavos = evaluacion.costoCentavos - descuento;
+        if (beneficio) {
+          metodoEntrega.costo = centavosAPesos(costoCentavos);
+          metodoEntrega.gratis = costoCentavos === 0;
+        }
+      }
     }
 
     return {
@@ -129,6 +142,7 @@ export class CheckoutService {
       totalItems: lineas.reduce((suma, l) => suma + l.quantity, 0),
       subtotal: centavosAPesos(subtotalCentavos),
       metodoEntrega,
+      descuentoDespacho: centavosAPesos(descuento),
       costoEnvio: costoCentavos === null ? null : centavosAPesos(costoCentavos),
       total:
         costoCentavos === null
@@ -197,6 +211,7 @@ export class CheckoutService {
             cantidad: i.cantidad,
           })),
           creadoPorId: actor.id,
+          desdeCheckout: true,
         },
       );
 

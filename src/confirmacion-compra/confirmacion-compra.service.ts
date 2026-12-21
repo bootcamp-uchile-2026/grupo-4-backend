@@ -59,6 +59,7 @@ export class ConfirmacionCompraService {
 
     return {
       numeroPedido: pedido.id,
+      descuentoDespacho: Number(pedido.descuento_despacho),
       mensaje: '¡Gracias por tu compra!',
       detalleEmail: 'Te enviaremos un email con los detalles de tu pedido.',
       entregaEstimada:

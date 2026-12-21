@@ -108,6 +108,8 @@ erDiagram
     pedidos {
         INT id PK
         DECIMAL_12_2 costo_envio
+        DECIMAL_12_2 descuento_despacho
+        CHAR_7 mes_beneficio
         INT usuario_id FK
         INT direccion_id FK
         INT metodo_entrega_id FK
@@ -290,6 +292,7 @@ erDiagram
 | `productos.stock_cantidad`, `stock_minimo` | La API devuelve `stock` y calcula `disponible` cuando la cantidad es mayor que cero. El mínimo es un umbral de inventario. |
 | `productos.favorito` | La API lo presenta como `destacado`. Solo el administrador cambia esta selección de la tienda. |
 | `favoritos` | La clave compuesta impide que un usuario repita un producto en su lista. |
+| `pedidos.mes_beneficio` | Único por usuario y mes (AAAA-MM). Vale NULL si no se usó o se canceló. Se conserva el importe descontado. |
 | `pedidos.costo_envio` | El total del pedido incluye el despacho. El pago aprobado lleva el pedido a `CONFIRMED`. |
 | `historial_estados_pedido` | Conserva la transición, el usuario que la realizó, la fecha y el comentario. |
 | `metodos_entrega`, `zonas_despacho`, `tiempos_entrega` | Costos, cobertura y plazos por zona. |
