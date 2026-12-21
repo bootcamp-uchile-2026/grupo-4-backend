@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, IsPositive, Min } from 'class-validator';
+import { IsInt, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class CreatePedidoItemDto {
@@ -10,7 +10,6 @@ export class CreatePedidoItemDto {
   })
   @Type(() => Number) // Transformar el valor a número
   @IsInt({ message: 'productoId debe ser un número entero' }) // Validar que sea un número entero
-  @IsPositive({ message: 'productoId debe ser mayor que 0' }) // Validar que sea un número positivo
   @Min(1, { message: 'productoId debe ser al menos 1' }) // Validar que sea al menos 1
   productoId: number;
 

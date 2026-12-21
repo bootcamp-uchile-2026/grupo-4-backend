@@ -10,6 +10,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 async function bootstrap() {
+  const { version } = JSON.parse(
+    readFileSync(join(process.cwd(), 'package.json'), 'utf8'),
+  ) as { version: string };
   const tlsDomain = process.env.TLS_DOMAIN;
 
   const app = tlsDomain
@@ -67,7 +70,7 @@ async function bootstrap() {
   const config = new DocumentBuilder()
     .setTitle('LaSobremesa API')
     .setDescription('API Backend para el ecommerce LaSobremesa')
-    .setVersion('1.3.1')
+    .setVersion(version)
     .addBearerAuth()
     .addGlobalParameters({
       in: 'header',
