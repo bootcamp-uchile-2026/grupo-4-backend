@@ -17,6 +17,7 @@ CREATE TABLE usuarios (
     telefono VARCHAR(30),
     rut VARCHAR(10),
     fecha_nacimiento DATE,
+    imagen VARCHAR(255) NULL,
     UNIQUE INDEX uq_usuarios_rut (rut),
     password_hash VARCHAR(255) NOT NULL,
     rol_id INT UNSIGNED NOT NULL,

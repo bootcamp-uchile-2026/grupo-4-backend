@@ -7,7 +7,8 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
-export type CarpetaImagen = 'productos' | 'proveedores' | 'categorias';
+export type CarpetaImagen =
+  'productos' | 'proveedores' | 'categorias' | 'usuarios';
 
 @Injectable()
 export class ArchivosService {
@@ -71,7 +72,8 @@ export class ArchivosService {
     if (
       carpeta !== 'productos' &&
       carpeta !== 'proveedores' &&
-      carpeta !== 'categorias'
+      carpeta !== 'categorias' &&
+      carpeta !== 'usuarios'
     ) {
       throw new BadRequestException('Carpeta de imágenes no válida');
     }
@@ -112,7 +114,7 @@ export class ArchivosService {
 
   async eliminarImagen(ruta: string): Promise<void> {
     const patronRuta =
-      /^\/uploads\/(productos|proveedores|categorias)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|png|webp)$/i;
+      /^\/uploads\/(productos|proveedores|categorias|usuarios)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|png|webp)$/i;
 
     const coincidencia = patronRuta.exec(ruta);
 

@@ -1,4 +1,6 @@
 import {
+  UploadedFile,
+  UseInterceptors,
   Controller,
   Get,
   Post,
@@ -13,6 +15,8 @@ import {
 } from '@nestjs/common';
 
 import {
+  ApiBody,
+  ApiConsumes,
   ApiBearerAuth,
   ApiOperation,
   ApiParam,
@@ -20,6 +24,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 
+import { FileInterceptor } from '@nestjs/platform-express';
 import { UsuariosService } from './usuarios.service';
 import { CreateUsuarioAdminDto } from './dto/create-usuario-admin.dto';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
@@ -80,6 +85,54 @@ export class UsuariosController {
     @Body() dto: UpdateMiPerfilDto,
   ): Promise<UsuarioResponseDto> {
     return this.usuariosService.updateMe(req.user!.sub, dto);
+  }
+
+  @Roles()
+  @Post('me/imagen')
+  @UseInterceptors(
+    FileInterceptor('imagen', { limits: { fileSize: 1024 * 1024 } }),
+  )
+  @ApiOperation({ summary: 'Subir o reemplazar mi foto de perfil' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['imagen'],
+      properties: {
+        imagen: {
+          type: 'string',
+          format: 'binary',
+          description: 'JPG, PNG o WEBP de hasta 1 MB',
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 201,
+    type: UsuarioResponseDto,
+    description: 'Perfil actualizado.',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Falta la foto o el archivo no es válido.',
+  })
+  @ApiResponse({ status: 401, description: 'No autenticado.' })
+  @ApiResponse({ status: 413, description: 'La foto supera 1 MB.' })
+  subirFoto(
+    @Req() req: AuthenticatedRequest,
+    @UploadedFile() imagen?: Express.Multer.File,
+  ) {
+    return this.usuariosService.subirFoto(req.user!.sub, imagen);
+  }
+
+  @Roles()
+  @Delete('me/imagen')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Eliminar mi foto de perfil' })
+  @ApiResponse({ status: 204, description: 'Perfil sin foto.' })
+  @ApiResponse({ status: 401, description: 'No autenticado.' })
+  async eliminarFoto(@Req() req: AuthenticatedRequest): Promise<void> {
+    await this.usuariosService.cambiarFoto(req.user!.sub, null);
   }
 
   @ApiOperation({
@@ -147,7 +200,8 @@ export class UsuariosController {
 
   @ApiOperation({
     summary: 'Actualizar usuario',
-    description: 'Actualiza parcialmente los datos de un usuario existente.',
+    description:
+      'ADMIN puede editar datos y asignar un productor disponible a una cuenta PROVEEDOR. Omitir proveedorId conserva el vínculo y null lo retira.',
   })
   @ApiParam({
     name: 'id',
@@ -164,7 +218,11 @@ export class UsuariosController {
   @ApiResponse({ status: 401, description: 'No autenticado.' })
   @ApiResponse({ status: 403, description: 'Acceso denegado.' })
   @ApiResponse({ status: 404, description: 'Usuario no encontrado.' })
-  @ApiResponse({ status: 409, description: 'El email ya existe.' })
+  @ApiResponse({
+    status: 409,
+    description:
+      'El correo o RUT ya existe o el productor pertenece a otra cuenta.',
+  })
   @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
@@ -194,6 +252,10 @@ export class UsuariosController {
   @ApiResponse({
     status: 404,
     description: 'Usuario o rol no encontrado.',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Desvincula al productor antes de cambiar el rol.',
   })
   @Patch(':id/rol')
   asignarRol(
