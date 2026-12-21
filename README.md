@@ -300,6 +300,14 @@ La modificación del rol de un usuario está restringida a usuarios autenticados
 
 Inicia sesión con `POST /autenticacion/login` y envía el token en `Authorization: Bearer <token>`. Su duración configurada es de dos horas. Para consultar o editar el perfil utiliza `GET /usuarios/me` o `PATCH /usuarios/me`. La actualización admite campos parciales. Para cambiar la contraseña, envía juntos `passwordActual` y `password`. Si la contraseña actual falta o es incorrecta, la API responde 400 sin guardar cambios. La administración de usuarios por ID requiere el rol ADMIN.
 
+#### Foto de perfil y productor asociado
+
+Las respuestas de usuarios incluyen `imagen` (ruta pública relativa o null) y `proveedorId` (ID del productor o null). El titular sube o reemplaza su foto en `POST /usuarios/me/imagen` con JWT y el campo multipart `imagen` (JPG, PNG o WEBP de hasta 1 MB). Recibe el perfil actualizado (201). `DELETE /usuarios/me/imagen` retira la foto y responde 204.
+
+`POST /proveedores` crea la cuenta del responsable con rol PROVEEDOR. Para vincular una cuenta PROVEEDOR existente a un productor libre, ADMIN envía `{"proveedorId":3}` a `PATCH /usuarios/{id}`. Esto cambia qué productor y productos puede gestionar esa cuenta. La relación se guarda únicamente en `proveedores.usuario_id`. El cambio libera el productor anterior y conserva las credenciales y los datos de contacto. Si el destino ya tiene otra cuenta, la operación responde 409 y conserva el vínculo anterior.
+
+Omitir `proveedorId` conserva la asociación. Enviar `null` la elimina sin borrar la cuenta ni el productor. Antes de cambiar a otro rol hay que desvincular al productor (409). El perfil personal no admite cambios de asociación.
+
 #### Recuperación y verificación de correo
 
 Configura `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` y `SMTP_PASS` en el archivo privado `.env` de cada entorno. El usuario debe ser la dirección remitente. El puerto 465 usa TLS desde el inicio y el 587 exige STARTTLS. Sin configuración, las solicitudes de envío devuelven 403. El servidor no almacena correos pendientes para reintentos. Un 202 indica que aceptó la solicitud, sin garantizar la entrega.

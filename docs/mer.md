@@ -16,6 +16,7 @@ erDiagram
         VARCHAR_30 telefono
         VARCHAR_10 rut UK
         DATE fecha_nacimiento
+        VARCHAR_255 imagen
         VARCHAR_255 password_hash
         INT rol_id FK
         BOOLEAN email_verificado

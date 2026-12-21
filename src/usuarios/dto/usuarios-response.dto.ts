@@ -3,6 +3,21 @@ import { RolUsuario } from '../enums/rol-usuario.enum';
 
 export class UsuarioResponseDto {
   @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 1,
+    description: 'ID del productor gestionado por esta cuenta, si existe.',
+  })
+  proveedorId: number | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Ruta pública de la foto de perfil.',
+  })
+  imagen: string | null;
+
+  @ApiProperty({
     example: 1,
     description: 'Identificador único del usuario',
   })
