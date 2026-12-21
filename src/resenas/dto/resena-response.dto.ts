@@ -16,6 +16,21 @@ export class ResenaResponseDto {
   clienteId: number;
 
   @ApiProperty({
+    example: 'Andrea',
+    description: 'Nombre del cliente sin apellidos',
+  })
+  clienteNombre: string;
+
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description:
+      'Fecha de creación. Las reseñas antiguas sin fecha devuelven null.',
+  })
+  fechaCreacion: string | null;
+
+  @ApiProperty({
     example: 2,
     minimum: 1,
     description: 'Id del producto asociado a la reseña',

@@ -7,7 +7,6 @@ import {
   Param,
   Delete,
   Query,
-  DefaultValuePipe,
   ParseIntPipe,
   HttpCode,
   UseGuards,
@@ -27,7 +26,6 @@ import {
   getSchemaPath,
   ApiOperation,
   ApiParam,
-  ApiQuery,
   ApiResponse,
   ApiTags,
   ApiBody,
@@ -85,37 +83,6 @@ export class ProductosController {
     @Query() query: ProductoQueryDto,
   ): Promise<ProductoResponseDto[] | ProductosPaginadosDto> {
     return this.productosService.findAll(query);
-  }
-
-  @ApiOperation({
-    deprecated: true,
-    summary: 'Obtener productos más vendidos',
-    description:
-      'Ordena los productos activos por unidades vendidas. Excluye pedidos pendientes y cancelados del cálculo.',
-  })
-  @ApiQuery({
-    name: 'limite',
-    required: false,
-    type: Number,
-    example: 10,
-    description: 'Cantidad máxima de productos a retornar, debe ser mayor a 0',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Lista de productos más vendidos obtenida correctamente.',
-    type: ProductoResponseDto,
-    isArray: true,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'El límite indicado no es válido.',
-  })
-  @Get('top-ventas')
-  findTopVentas(
-    @Query('limite', new DefaultValuePipe(5), ParseIntPipe)
-    limite: number,
-  ): Promise<ProductoResponseDto[]> {
-    return this.productosService.findTopVentas(limite);
   }
 
   @ApiOperation({

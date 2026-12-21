@@ -69,11 +69,6 @@ export class CategoriasService {
       .getMany();
   }
 
-  async findTop(limite: number): Promise<Categoria[]> {
-    if (limite <= 0) return [];
-    return this.findAll(undefined, 'productos', limite);
-  }
-
   async findOne(id: number): Promise<Categoria> {
     const categoria = await this.categoriasRepository.findOneBy({ id });
 
