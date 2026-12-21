@@ -7,4 +7,7 @@ export class Categoria {
 
   @Column({ type: 'varchar', length: 120, nullable: false, unique: true })
   nombre!: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  imagen!: string | null;
 }

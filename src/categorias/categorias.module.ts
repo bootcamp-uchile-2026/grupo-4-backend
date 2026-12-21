@@ -1,3 +1,4 @@
+import { ArchivosModule } from '../archivos/archivos.module';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
@@ -7,7 +8,11 @@ import { Categoria } from './entities/categoria.entity';
 import { AutenticacionModule } from '../autenticacion/autenticacion.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Categoria]), AutenticacionModule],
+  imports: [
+    ArchivosModule,
+    TypeOrmModule.forFeature([Categoria]),
+    AutenticacionModule,
+  ],
   controllers: [CategoriasController],
   providers: [CategoriasService],
 })

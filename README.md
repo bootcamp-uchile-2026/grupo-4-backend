@@ -326,6 +326,10 @@ Los archivos se guardan en `/app/uploads` dentro del contenedor y sus referencia
 
 ### 6.5. Catálogo y stock
 
+#### Categorías e imágenes
+
+ADMIN puede crear y editar categorías con JSON o con `multipart/form-data` en `POST /categorias` y `PATCH /categorias/{id}`. Usa `nombre` y el archivo opcional `imagen` (JPG, PNG o WEBP de hasta 1 MB). Una imagen nueva reemplaza la anterior. Omitirla conserva la actual. `DELETE /categorias/{id}/imagen` retira solo la imagen. El campo `imagen` devuelve una ruta relativa a la API o `null`.
+
 `GET /productos` devuelve una lista de productos activos. Admite los filtros `nombre`, `categoriaId`, `proveedorId`, `precioMin`, `precioMax`, `tipoConservacion`, `tieneDescuento`, `disponible` y `destacado`. Los filtros de precio se aplican al precio base. El orden por precio considera el descuento.
 
 ```http
