@@ -37,7 +37,13 @@ export class Producto {
   tipo_conservacion?: string | null;
 
   @Column({ type: 'date', nullable: true })
-  fecha_vencimiento?: Date | null;
+  fecha_vencimiento!: Date | null;
+  @Column({ type: 'date', nullable: true }) fecha_elaboracion!: string | null;
+  @Column({ type: 'varchar', length: 60, nullable: true }) lote!: string | null;
+  @Column({ type: 'varchar', length: 80, nullable: true }) formato!:
+    string | null;
+  @Column({ type: 'varchar', length: 500, nullable: true }) nota!:
+    string | null;
 
   @Column({
     type: 'decimal',

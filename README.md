@@ -326,6 +326,25 @@ Los archivos se guardan en `/app/uploads` dentro del contenedor y sus referencia
 
 ### 6.5. Catálogo y stock
 
+#### Ficha de producto
+
+Los campos opcionales `formato` (80 caracteres), `nota` (500), `lote` (60) y `fechaElaboracion` (AAAA-MM-DD) describen la presentación actual. El lote es informativo. El stock sigue asociado al producto. La elaboración no puede ser futura ni posterior al vencimiento.
+
+En `POST /productos` con imágenes, envía `perfilSensorial` y `acompanamientos` como texto JSON en dos campos del formulario. En `PATCH /productos/{id}` usa listas JSON directamente.
+
+```json
+{
+  "formato": "250 g",
+  "lote": "DP-0912",
+  "fechaElaboracion": "2026-01-15",
+  "nota": "Leche de vaca",
+  "perfilSensorial": [{"nombre":"Intensidad","nivel":4,"texto":"Intensa"}],
+  "acompanamientos": ["Vino tinto", "Membrillo"]
+}
+```
+
+Cada lista admite hasta 50 elementos ordenados. Cada atributo lleva nombre (80 caracteres), nivel entero del 1 al 5 y texto (180 caracteres). Cada acompañamiento admite 120 caracteres. En PATCH, omitir un campo conserva su valor. Para vaciar una lista envía `[]` y para quitar un campo individual envía `null`. La consulta devuelve listas vacías y valores individuales nulos si aún no se completó la ficha.
+
 #### Categorías e imágenes
 
 ADMIN puede crear y editar categorías con JSON o con `multipart/form-data` en `POST /categorias` y `PATCH /categorias/{id}`. Usa `nombre`, una `descripcion` opcional de hasta 500 caracteres y el archivo opcional `imagen` (JPG, PNG o WEBP de hasta 1 MB). Una imagen nueva reemplaza la anterior. Omitirla conserva la actual. `DELETE /categorias/{id}/imagen` retira solo la imagen. El campo `imagen` devuelve una ruta relativa a la API o `null`.
