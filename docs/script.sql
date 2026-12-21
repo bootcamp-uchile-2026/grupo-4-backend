@@ -57,6 +57,10 @@ CREATE TABLE productos (
     valor_nutricional TEXT,
     tipo_conservacion VARCHAR(50),
     fecha_vencimiento DATE NULL,
+    lote VARCHAR(60) NULL,
+    fecha_elaboracion DATE NULL,
+    formato VARCHAR(80) NULL,
+    nota VARCHAR(500) NULL,
     precio DECIMAL(12,2) NOT NULL,
     descuento DECIMAL(5,2) NOT NULL DEFAULT 0,
     stock_cantidad INT UNSIGNED NOT NULL DEFAULT 0,
@@ -69,6 +73,24 @@ CREATE TABLE productos (
     CHECK (descuento BETWEEN 0 AND 100)
 );
 
+
+CREATE TABLE producto_perfil_sensorial (
+    producto_id INT UNSIGNED NOT NULL,
+    posicion SMALLINT UNSIGNED NOT NULL,
+    nombre VARCHAR(80) NOT NULL,
+    nivel TINYINT UNSIGNED NOT NULL CHECK (nivel BETWEEN 1 AND 5),
+    texto VARCHAR(180) NOT NULL,
+    PRIMARY KEY (producto_id, posicion),
+    FOREIGN KEY (producto_id) REFERENCES productos(id) ON DELETE CASCADE
+);
+
+CREATE TABLE producto_acompanamientos (
+    producto_id INT UNSIGNED NOT NULL,
+    posicion SMALLINT UNSIGNED NOT NULL,
+    nombre VARCHAR(120) NOT NULL,
+    PRIMARY KEY (producto_id, posicion),
+    FOREIGN KEY (producto_id) REFERENCES productos(id) ON DELETE CASCADE
+);
 
 CREATE TABLE imagenes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

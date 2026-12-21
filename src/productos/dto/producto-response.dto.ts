@@ -2,7 +2,17 @@ import { ApiProperty } from '@nestjs/swagger';
 import { TipoConservacion } from '../enums/tipo-conservacion.enum';
 import { ImagenResponseDto } from '../../archivos/dto/imagen-response.dto';
 
+import { AtributoSensorialDto } from './ficha.dto';
 export class ProductoResponseDto {
+  @ApiProperty({ type: String, nullable: true }) lote: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date' })
+  fechaElaboracion: string | null;
+  @ApiProperty({ type: String, nullable: true }) nota: string | null;
+  @ApiProperty({ type: String, nullable: true }) formato: string | null;
+  @ApiProperty({ type: [AtributoSensorialDto] })
+  perfilSensorial: AtributoSensorialDto[];
+  @ApiProperty({ type: [String] }) acompanamientos: string[];
+
   @ApiProperty({
     required: false,
     minimum: 0,

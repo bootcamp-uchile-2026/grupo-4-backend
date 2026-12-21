@@ -1,4 +1,5 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { FichaDto } from './ficha.dto';
+import { OmitType, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
@@ -22,7 +23,7 @@ function numeroFormulario({ value }: { value: unknown }): unknown {
   return Number(value);
 }
 
-export class CreateProductoDto {
+export class CreateProductoDto extends FichaDto {
   @ApiProperty({
     maxLength: 180,
     example: 'Mermelada de frutilla',
@@ -180,7 +181,23 @@ export class CreateProductoDto {
   stockMinimo?: number;
 }
 
-export class FormularioProductoDto extends CreateProductoDto {
+export class FormularioProductoDto extends OmitType(CreateProductoDto, [
+  'perfilSensorial',
+  'acompanamientos',
+] as const) {
+  @ApiPropertyOptional({
+    type: String,
+    description: 'Lista en formato JSON',
+    example: '[{"nombre":"Intensidad","nivel":4,"texto":"Intensa"}]',
+  })
+  perfilSensorial?: string;
+  @ApiPropertyOptional({
+    type: String,
+    description: 'Lista en formato JSON',
+    example: '["Vino tinto","Membrillo"]',
+  })
+  acompanamientos?: string;
+
   @ApiPropertyOptional({
     type: 'array',
     items: { type: 'string', format: 'binary' },

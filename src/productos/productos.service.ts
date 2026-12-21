@@ -5,7 +5,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { AtributoSensorial, Acompanamiento } from './entities/ficha.entity';
+import { FichaDto } from './dto/ficha.dto';
+import { hoyISO } from '../common/utils/fecha.util';
+import { EntityManager, In, Repository } from 'typeorm';
 
 import { Categoria } from '../categorias/entities/categoria.entity';
 import { Producto } from './entities/producto.entity';
@@ -76,6 +79,7 @@ export class ProductosService {
     producto: Producto,
     valoracion = 0,
     cantidadResenas = 0,
+    ficha: FichaDto = {},
   ): ProductoResponseDto {
     const precio = Number(producto.precio);
     const descuento = Number(producto.descuento);
@@ -83,6 +87,12 @@ export class ProductosService {
     return {
       id: producto.id,
       nombre: producto.nombre,
+      lote: producto.lote ?? null,
+      fechaElaboracion: producto.fecha_elaboracion ?? null,
+      formato: producto.formato ?? null,
+      nota: producto.nota ?? null,
+      perfilSensorial: ficha.perfilSensorial ?? [],
+      acompanamientos: ficha.acompanamientos ?? [],
       descripcion: producto.descripcion ?? '',
       ingredientes: producto.ingredientes ?? '',
       valorNutricional: producto.valor_nutricional ?? '',
@@ -115,6 +125,23 @@ export class ProductosService {
     if (productos.length === 0) return [];
 
     const ids = productos.map((producto) => producto.id);
+    const fichas = new Map<number, FichaDto>(
+      ids.map((id) => [id, { perfilSensorial: [], acompanamientos: [] }]),
+    );
+    const opciones = {
+      where: { producto_id: In(ids) },
+      order: { posicion: 'ASC' as const },
+    };
+    const [atributos, acompanamientos] = await Promise.all([
+      this.repository.manager.find(AtributoSensorial, opciones),
+      this.repository.manager.find(Acompanamiento, opciones),
+    ]);
+    for (const { producto_id, nombre, nivel, texto } of atributos) {
+      fichas.get(producto_id)?.perfilSensorial?.push({ nombre, nivel, texto });
+    }
+    for (const { producto_id, nombre } of acompanamientos) {
+      fichas.get(producto_id)?.acompanamientos?.push(nombre);
+    }
 
     const imagenes = await this.repository.manager.getRepository(Imagen).find({
       where: {
@@ -160,11 +187,13 @@ export class ProductosService {
 
     return productos.map((producto) => {
       const fila = porProducto.get(producto.id);
-      if (!fila) return this.toResponse(producto);
+      if (!fila)
+        return this.toResponse(producto, 0, 0, fichas.get(producto.id));
       return this.toResponse(
         producto,
         Math.round(Number(fila.promedio) * 100) / 100,
         Number(fila.cantidad),
+        fichas.get(producto.id),
       );
     });
   }
@@ -356,6 +385,58 @@ export class ProductosService {
     }
   }
 
+  private aplicarFicha(producto: Producto, dto: FichaDto) {
+    if (dto.lote !== undefined) producto.lote = dto.lote;
+    if (dto.formato !== undefined) producto.formato = dto.formato;
+    if (dto.nota !== undefined) producto.nota = dto.nota;
+    if (dto.fechaElaboracion !== undefined)
+      producto.fecha_elaboracion = dto.fechaElaboracion;
+    const fecha = producto.fecha_elaboracion;
+    if (!fecha) return;
+    if (fecha > hoyISO())
+      throw new BadRequestException(
+        'La fecha de elaboración no puede ser futura.',
+      );
+    const vencimiento = producto.fecha_vencimiento;
+    if (vencimiento && fecha > new Date(vencimiento).toISOString().slice(0, 10))
+      throw new BadRequestException(
+        'La elaboración no puede ser posterior al vencimiento.',
+      );
+  }
+
+  private async guardarListas(
+    manager: EntityManager,
+    producto_id: number,
+    dto: FichaDto,
+  ) {
+    if (dto.perfilSensorial !== undefined) {
+      await manager.delete(AtributoSensorial, { producto_id });
+      if (dto.perfilSensorial.length)
+        await manager.insert(
+          AtributoSensorial,
+          dto.perfilSensorial.map(({ nombre, nivel, texto }, posicion) => ({
+            producto_id,
+            posicion,
+            nombre,
+            nivel,
+            texto,
+          })),
+        );
+    }
+    if (dto.acompanamientos !== undefined) {
+      await manager.delete(Acompanamiento, { producto_id });
+      if (dto.acompanamientos.length)
+        await manager.insert(
+          Acompanamiento,
+          dto.acompanamientos.map((nombre, posicion) => ({
+            producto_id,
+            posicion,
+            nombre,
+          })),
+        );
+    }
+  }
+
   async create(
     dto: CreateProductoDto,
     usuario: JwtPayload,
@@ -397,6 +478,7 @@ export class ProductosService {
       activo: true,
     });
 
+    this.aplicarFicha(producto, dto);
     const rutas: string[] = [];
     try {
       return await this.repository.manager.transaction(async (manager) => {
@@ -422,7 +504,8 @@ export class ProductosService {
           );
           guardado.imagenes.push(imagen);
         }
-        return this.toResponse(guardado);
+        await this.guardarListas(manager, guardado.id, dto);
+        return this.toResponse(guardado, 0, 0, dto);
       });
     } catch (error) {
       // El rollback de MySQL no elimina las imágenes del disco.
@@ -438,83 +521,86 @@ export class ProductosService {
     dto: UpdateProductoDto,
     usuario: JwtPayload,
   ): Promise<ProductoResponseDto> {
-    const producto = await this.repository.findOne({
-      where: { id, activo: true },
-    });
+    await this.repository.manager.transaction(async (manager) => {
+      const producto = await manager.findOne(Producto, {
+        where: { id, activo: true },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!producto) {
+        throw new NotFoundException(`Producto con ID ${id} no encontrado`);
+      }
 
-    if (!producto) {
-      throw new NotFoundException(`Producto con ID ${id} no encontrado`);
-    }
+      await this.validarPropiedad(producto, usuario);
 
-    await this.validarPropiedad(producto, usuario);
-
-    if (
-      usuario.role === RolUsuario.PROVEEDOR &&
-      dto.proveedorId !== undefined &&
-      dto.proveedorId !== producto.proveedor_id
-    ) {
-      throw new ForbiddenException(
-        'No puedes cambiar el proveedor de un producto',
-      );
-    }
-
-    await this.validarReferencias(dto.categoriaId, dto.proveedorId);
-
-    if (dto.nombre !== undefined) {
-      producto.nombre = dto.nombre;
-    }
-
-    if (dto.descripcion !== undefined) {
-      producto.descripcion = dto.descripcion;
-    }
-
-    if (dto.ingredientes !== undefined) {
-      producto.ingredientes = dto.ingredientes;
-    }
-
-    if (dto.valorNutricional !== undefined) {
-      producto.valor_nutricional = dto.valorNutricional;
-    }
-
-    if (dto.categoriaId !== undefined) {
-      producto.categoria_id = dto.categoriaId;
-    }
-
-    if (dto.proveedorId !== undefined && usuario.role === RolUsuario.ADMIN) {
-      producto.proveedor_id = dto.proveedorId;
-    }
-
-    if (dto.precio !== undefined) {
-      producto.precio = String(dto.precio);
-    }
-
-    if (dto.descuento !== undefined) {
-      producto.descuento = String(dto.descuento);
-    }
-
-    if (dto.fechaVencimiento !== undefined) {
-      producto.fecha_vencimiento = dto.fechaVencimiento;
-    }
-
-    if (dto.tipoConservacion !== undefined) {
-      producto.tipo_conservacion = dto.tipoConservacion;
-    }
-
-    if (dto.destacado !== undefined) {
       if (
-        usuario.role !== RolUsuario.ADMIN &&
-        dto.destacado !== producto.favorito
+        usuario.role === RolUsuario.PROVEEDOR &&
+        dto.proveedorId !== undefined &&
+        dto.proveedorId !== producto.proveedor_id
       ) {
         throw new ForbiddenException(
-          'Solo ADMIN puede cambiar los destacados de la tienda.',
+          'No puedes cambiar el proveedor de un producto',
         );
       }
-      producto.favorito = dto.destacado;
-    }
 
-    const guardado = await this.repository.save(producto);
-    const [respuesta] = await this.toResponses([guardado]);
-    return respuesta;
+      await this.validarReferencias(dto.categoriaId, dto.proveedorId);
+
+      if (dto.nombre !== undefined) {
+        producto.nombre = dto.nombre;
+      }
+
+      if (dto.descripcion !== undefined) {
+        producto.descripcion = dto.descripcion;
+      }
+
+      if (dto.ingredientes !== undefined) {
+        producto.ingredientes = dto.ingredientes;
+      }
+
+      if (dto.valorNutricional !== undefined) {
+        producto.valor_nutricional = dto.valorNutricional;
+      }
+
+      if (dto.categoriaId !== undefined) {
+        producto.categoria_id = dto.categoriaId;
+      }
+
+      if (dto.proveedorId !== undefined && usuario.role === RolUsuario.ADMIN) {
+        producto.proveedor_id = dto.proveedorId;
+      }
+
+      if (dto.precio !== undefined) {
+        producto.precio = String(dto.precio);
+      }
+
+      if (dto.descuento !== undefined) {
+        producto.descuento = String(dto.descuento);
+      }
+
+      if (dto.fechaVencimiento !== undefined) {
+        producto.fecha_vencimiento = dto.fechaVencimiento;
+      }
+
+      if (dto.tipoConservacion !== undefined) {
+        producto.tipo_conservacion = dto.tipoConservacion;
+      }
+
+      if (dto.destacado !== undefined) {
+        if (
+          usuario.role !== RolUsuario.ADMIN &&
+          dto.destacado !== producto.favorito
+        ) {
+          throw new ForbiddenException(
+            'Solo ADMIN puede cambiar los destacados de la tienda.',
+          );
+        }
+        producto.favorito = dto.destacado;
+      }
+
+      this.aplicarFicha(producto, dto);
+      await manager.save(producto);
+      await this.guardarListas(manager, id, dto);
+    });
+    return this.findOne(id);
   }
 
   async remove(id: number, usuario: JwtPayload): Promise<void> {

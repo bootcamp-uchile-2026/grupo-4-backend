@@ -48,12 +48,28 @@ erDiagram
         TEXT valor_nutricional
         VARCHAR_50 tipo_conservacion
         DATE fecha_vencimiento
+        DATE fecha_elaboracion
+        VARCHAR_60 lote
+        VARCHAR_80 formato
+        VARCHAR_500 nota
         DECIMAL_12_2 precio
         DECIMAL_5_2 descuento
         INT stock_cantidad
         INT stock_minimo
         BOOLEAN favorito
         BOOLEAN activo
+    }
+    producto_perfil_sensorial {
+        INT producto_id PK, FK
+        SMALLINT posicion PK
+        VARCHAR_80 nombre
+        TINYINT nivel
+        VARCHAR_180 texto
+    }
+    producto_acompanamientos {
+        INT producto_id PK, FK
+        SMALLINT posicion PK
+        VARCHAR_120 nombre
     }
     imagenes {
         INT id PK
@@ -250,6 +266,8 @@ erDiagram
     usuarios |o--o| proveedores : "usuario_id"
     categorias ||--o{ productos : "categoria_id"
     proveedores ||--o{ productos : "proveedor_id"
+    productos ||--o{ producto_perfil_sensorial : "producto_id"
+    productos ||--o{ producto_acompanamientos : "producto_id"
     productos |o--o{ imagenes : "producto_id"
     proveedores |o--o{ imagenes : "proveedor_id"
     usuarios ||--o{ direcciones : "usuario_id"
