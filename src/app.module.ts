@@ -26,7 +26,6 @@ import { ItemsCarritoModule } from './items-carrito/items-carrito.module';
 import { DetallePedidosModule } from './detalle-pedidos/detalle-pedidos.module';
 import { EstadoPedidosModule } from './estado-pedidos/estado-pedidos.module';
 import { HistorialPedidosModule } from './historial-pedidos/historial-pedidos.module';
-import { DatosDespachoModule } from './datos-despacho/datos-despacho.module';
 import { MetodosPagoModule } from './metodos-pago/metodos-pago.module';
 import { MetodosEntregaModule } from './metodos-entrega/metodos-entrega.module';
 import { RegistroModule } from './registro/registro.module';
@@ -99,7 +98,6 @@ import { ArchivosModule } from './archivos/archivos.module';
     DetallePedidosModule,
     EstadoPedidosModule,
     HistorialPedidosModule,
-    DatosDespachoModule,
     MetodosPagoModule,
     MetodosEntregaModule,
     RolesModule,

@@ -377,6 +377,17 @@ Ambos admiten productos a temperatura ambiente, refrigerados y congelados. Inici
 
 Al revertir la migración se conservan los métodos para proteger configuraciones anteriores y pedidos asociados.
 
+### Direcciones guardadas
+
+Mis datos, checkout y suscripciones comparten `/direcciones`. Se conservan los ID anteriores. La API deja de exponer `/datos-despacho`.
+
+- Usa `GET /direcciones` para listar y `POST /direcciones` para crear. Para consultar, editar y eliminar usa `GET`, `PATCH` y `DELETE` sobre `/direcciones/{id}` con el JWT del propietario.
+- Envía `calle`, `numero` (texto), `comuna` y `region`. Puedes omitir `ciudad`, `depto`, `alias`, `nombreReceptor`, `telefono` e `instrucciones`. En PATCH, omitir conserva el valor y enviar null limpia esos textos opcionales.
+- La primera dirección es predeterminada. Para encontrarla en la lista busca `esPredeterminado: true`. Para cambiarla envía `{"esPredeterminado":true}` por PATCH a la dirección elegida. Para editar la predeterminada utiliza su ID.
+- DELETE devuelve 204. Si la dirección se usó en pedidos, queda archivada. Si está asociada a una suscripción activa o pausada, cambia la dirección de la suscripción antes de eliminarla (409).
+
+### Flujo de compra
+
 Usa el JWT del cliente durante todo el flujo y reemplaza los identificadores de ejemplo por los que devuelva la API.
 
 1. Guarda una dirección en `POST /direcciones` y conserva su `id`.

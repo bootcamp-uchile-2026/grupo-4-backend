@@ -75,6 +75,7 @@ erDiagram
         VARCHAR_180 calle
         VARCHAR_30 numero
         VARCHAR_120 comuna
+        VARCHAR_30 depto
         VARCHAR_120 ciudad
         VARCHAR_120 region
         TEXT instrucciones
