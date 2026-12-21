@@ -31,6 +31,8 @@ export class ResenasService {
     return {
       id: resena.id,
       clienteId: resena.usuario_id,
+      clienteNombre: resena.rel_usuario.nombre,
+      fechaCreacion: resena.fecha_creacion?.toISOString() ?? null,
       productoId: resena.producto_id,
       titulo: resena.titulo,
       detalle: resena.detalle ?? undefined,
@@ -41,7 +43,11 @@ export class ResenasService {
   private async buscar(id: number): Promise<Resena> {
     if (id < 1 || id > 4294967295)
       throw new BadRequestException('ID de reseña inválido.');
-    const resena = await this.resenas.findOneBy({ id });
+    const resena = await this.resenas.findOne({
+      where: { id },
+      relations: { rel_usuario: true },
+      select: { rel_usuario: { id: true, nombre: true } },
+    });
     if (!resena) throw new NotFoundException('Reseña no encontrada.');
     return resena;
   }
@@ -50,7 +56,12 @@ export class ResenasService {
     const where: FindOptionsWhere<Resena> = {};
     if (query.productoId !== undefined) where.producto_id = query.productoId;
     if (query.clienteId !== undefined) where.usuario_id = query.clienteId;
-    const filas = await this.resenas.find({ where, order: { id: 'DESC' } });
+    const filas = await this.resenas.find({
+      where,
+      relations: { rel_usuario: true },
+      select: { rel_usuario: { id: true, nombre: true } },
+      order: { id: 'DESC' },
+    });
     return filas.map((resena) => this.toResponse(resena));
   }
 
@@ -86,7 +97,8 @@ export class ResenasService {
       estrellas: dto.estrellas,
     });
     try {
-      return this.toResponse(await this.resenas.save(resena));
+      const guardada = await this.resenas.save(resena);
+      return this.findOne(guardada.id);
     } catch (error: unknown) {
       if (
         error instanceof Error &&

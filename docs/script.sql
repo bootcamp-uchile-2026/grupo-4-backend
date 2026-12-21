@@ -229,6 +229,7 @@ CREATE TABLE resenas (
     titulo VARCHAR(180) NOT NULL,
     estrellas TINYINT UNSIGNED NOT NULL,
     detalle TEXT,
+    fecha_creacion TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (usuario_id,producto_id),
     FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
     FOREIGN KEY (producto_id) REFERENCES productos(id),

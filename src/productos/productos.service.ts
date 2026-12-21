@@ -304,15 +304,6 @@ export class ProductosService {
     };
   }
 
-  async findTopVentas(limite: number): Promise<ProductoResponseDto[]> {
-    if (!Number.isInteger(limite) || limite < 1) {
-      throw new BadRequestException('limite debe ser un entero mayor a 0');
-    }
-
-    const pagina = await this.findAll({ orden: 'ventas', limite });
-    return Array.isArray(pagina) ? pagina : pagina.productos;
-  }
-
   async findOne(id: number): Promise<ProductoResponseDto> {
     const producto = await this.repository.findOne({
       where: { id, activo: true },

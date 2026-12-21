@@ -338,9 +338,9 @@ Puedes enviar solo `orden` y conservar la respuesta como lista. Se admiten `vent
 
 Consulta el inventario con `GET /productos/{productoId}/stock`. ADMIN y el proveedor propietario pueden usar `PATCH /productos/{productoId}/stock` con `cantidad`, `stockMinimo` o ambos. Para agotar un producto sin cambiar su mínimo envía `{"cantidad":0}`. Solo se permite operar sobre productos activos.
 
-Para consultar rankings usa `GET /productos?orden=ventas&limite=5` (respuesta paginada, lista en `productos`) y `GET /categorias?orden=productos&limite=5` (lista por cantidad de productos activos). Las rutas anteriores de stock y rankings siguen disponibles para la transición.
+Para consultar rankings usa `GET /productos?orden=ventas&limite=5` (respuesta paginada, lista en `productos`) y `GET /categorias?orden=productos&limite=5` (lista por cantidad de productos activos).
 
-En `/despachos/{despachoId}/seguimientos`, GET lista los avances del despacho accesible y POST permite a ADMIN registrar `estado` y `descripcion`. El ID se toma de la ruta. Registrar un avance puede actualizar también el estado del pedido. Las rutas de seguimiento anteriores siguen disponibles.
+En `/despachos/{despachoId}/seguimientos`, GET lista los avances del despacho accesible y POST permite a ADMIN registrar `estado` y `descripcion`. El ID se toma de la ruta. Registrar un avance puede actualizar también el estado del pedido.
 
 `DELETE /zonas-despacho/{id}` y `DELETE /suscripciones/{id}` deshabilitan el registro y devuelven 204 sin cuerpo. Los clientes deben comprobar el estado HTTP antes de intentar leer JSON.
 
@@ -355,6 +355,8 @@ En `/despachos/{despachoId}/seguimientos`, GET lista los avances del despacho ac
 | `GET /resenas` y `GET /resenas/{id}` | Consultas públicas. El listado admite filtros `productoId` y `clienteId`. |
 | `POST /resenas` | CLIENTE envía `productoId`, `titulo`, `estrellas` de 1 a 5 y, opcionalmente, `detalle`. El autor se obtiene del JWT. Se admite una reseña por cliente y producto activo. Sin un pedido propio entregado que incluya el producto, la API devuelve 403. |
 | `PATCH /resenas/{id}` y `DELETE /resenas/{id}` | El autor puede editar y eliminar. ADMIN también puede eliminar. |
+
+Las reseñas incluyen `clienteNombre` (solo el nombre) y `fechaCreacion` (fecha y hora ISO 8601 o `null` para reseñas anteriores a la migración).
 
 El catálogo y el detalle de producto devuelven `valoracion` y `cantidadResenas`. Si no hay reseñas, ambos campos valen cero. El promedio se redondea a dos decimales.
 

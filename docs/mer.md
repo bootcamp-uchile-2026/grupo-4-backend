@@ -165,6 +165,7 @@ erDiagram
         VARCHAR_180 titulo
         TINYINT estrellas
         TEXT detalle
+        TIMESTAMP fecha_creacion
     }
     favoritos {
         INT usuario_id PK, FK

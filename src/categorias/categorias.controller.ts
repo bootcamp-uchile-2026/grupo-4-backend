@@ -10,14 +10,12 @@ import {
   Delete,
   Query,
   ParseIntPipe,
-  DefaultValuePipe,
   UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
   ApiParam,
-  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -55,32 +53,6 @@ export class CategoriasController {
       query.orden,
       query.limite,
     );
-  }
-
-  @ApiOperation({
-    deprecated: true,
-    summary: 'Obtener categorías más utilizadas',
-    description: 'Obtiene las categorías con mayor cantidad de productos.',
-  })
-  @ApiQuery({
-    name: 'limite',
-    required: false,
-    type: Number,
-    example: 5,
-    description: 'Cantidad máxima de categorías a retornar',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Lista de categorías más utilizadas obtenida correctamente.',
-    type: CategoriaResponseDto,
-    isArray: true,
-  })
-  @Get('top')
-  findTop(
-    @Query('limite', new DefaultValuePipe(5), ParseIntPipe)
-    limite: number,
-  ): Promise<CategoriaResponseDto[]> {
-    return this.categoriasService.findTop(limite);
   }
 
   @ApiOperation({
