@@ -1,10 +1,12 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, Repository } from 'typeorm';
+import { SuscripcionUsuario } from '../suscripciones/entities/suscripcion-usuario.entity';
+import { DataSource, EntityManager, Repository, In } from 'typeorm';
 import { Pedido } from '../pedidos/entities/pedido.entity';
 import { CreateDireccionDto } from './dto/create-direccion.dto';
 import { DireccionResponseDto } from './dto/direccion-response.dto';
@@ -169,6 +171,19 @@ export class DireccionesService {
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(Direccion);
       const direccion = await this.obtenerEntidad(usuarioId, id, manager);
+      await repo.findOneOrFail({
+        where: { id, usuario_id: usuarioId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (
+        await manager.findOne(SuscripcionUsuario, {
+          where: { direccion_id: id, estado: In(['ACTIVA', 'PAUSADA']) },
+          lock: { mode: 'pessimistic_read' },
+        })
+      )
+        throw new ConflictException(
+          'Cambia primero los datos de tu suscripción vigente.',
+        );
       const eraPredeterminada = direccion.es_predeterminada;
       const copia = { ...direccion };
 

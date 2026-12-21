@@ -20,16 +20,23 @@ export class SuscripcionesService {
     @InjectRepository(SuscripcionProducto)
     private readonly items: Repository<SuscripcionProducto>,
   ) {}
-  private async response(s: Suscripcion): Promise<SuscripcionResponseDTO> {
-    const links = await this.items.findBy({ suscripcion_id: s.id });
+  async response(
+    s: Suscripcion,
+    manager = this.repo.manager,
+  ): Promise<SuscripcionResponseDTO> {
+    const links = await manager.findBy(SuscripcionProducto, {
+      suscripcion_id: s.id,
+    });
     return this.formatear(
       s,
       links.map((x) => x.producto_id),
+      links.reduce((total, x) => total + x.cantidad, 0),
     );
   }
   private formatear(
     s: Suscripcion,
     productosId: number[],
+    unidades: number,
   ): SuscripcionResponseDTO {
     return {
       id: s.id,
@@ -38,6 +45,10 @@ export class SuscripcionesService {
       precio: Number(s.precio),
       activa: s.activa,
       productosId,
+      productosMes: s.productos_mes ?? unidades,
+      regalosKit: s.regalos_kit,
+      maxEntregas: s.max_entregas,
+      topeDespachoExtra: s.tope_despacho_extra,
     };
   }
   async create(dto: CreateSuscripcionDto): Promise<SuscripcionResponseDTO> {
@@ -49,7 +60,15 @@ export class SuscripcionesService {
       precio: String(dto.precio),
       activa: true,
     });
+    this.asignarReglas(plan, dto);
     return this.guardar(plan, dto.productosId);
+  }
+  private asignarReglas(s: Suscripcion, dto: UpdateSuscripcionDto) {
+    if (dto.productosMes !== undefined) s.productos_mes = dto.productosMes;
+    if (dto.regalosKit !== undefined) s.regalos_kit = dto.regalosKit;
+    if (dto.maxEntregas !== undefined) s.max_entregas = dto.maxEntregas;
+    if (dto.topeDespachoExtra !== undefined)
+      s.tope_despacho_extra = dto.topeDespachoExtra;
   }
   private async guardar(plan: Suscripcion, ids?: number[]) {
     const guardado = await this.repo.manager.transaction(async (manager) => {
@@ -83,13 +102,20 @@ export class SuscripcionesService {
     const enlaces = await this.items.findBy({
       suscripcion_id: In(all.map((s) => s.id)),
     });
+    const unidades = new Map<number, number>();
     const porPlan = new Map<number, number[]>();
     for (const enlace of enlaces) {
+      unidades.set(
+        enlace.suscripcion_id,
+        (unidades.get(enlace.suscripcion_id) ?? 0) + enlace.cantidad,
+      );
       const ids = porPlan.get(enlace.suscripcion_id) ?? [];
       ids.push(enlace.producto_id);
       porPlan.set(enlace.suscripcion_id, ids);
     }
-    return all.map((s) => this.formatear(s, porPlan.get(s.id) ?? []));
+    return all.map((s) =>
+      this.formatear(s, porPlan.get(s.id) ?? [], unidades.get(s.id) ?? 0),
+    );
   }
   private async buscar(id: number) {
     const s = await this.repo.findOneBy({ id });
@@ -114,6 +140,7 @@ export class SuscripcionesService {
     if (dto.descripcion !== undefined) s.descripcion = dto.descripcion;
     if (dto.precio !== undefined) s.precio = String(dto.precio);
     if (dto.activa !== undefined) s.activa = dto.activa;
+    this.asignarReglas(s, dto);
     return this.guardar(s, dto.productosId);
   }
   async remove(id: number): Promise<void> {

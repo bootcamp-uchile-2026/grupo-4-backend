@@ -394,6 +394,46 @@ Un ADMIN puede crear pedidos manuales con `POST /pedidos` y avanzar un pedido co
 
 Las consultas de planes son públicas. Crear, modificar o deshabilitar planes requiere un JWT de ADMIN. El campo `productosId` debe contener identificadores numéricos de productos existentes, sin repetir. El plan y sus productos se guardan en una transacción. La gestión de planes no realiza cobros recurrentes.
 
+Los planes incluyen `productosMes`, `regalosKit`, `maxEntregas` y `topeDespachoExtra` (pesos por un despacho adicional al mes). El tope describe el beneficio del plan. El checkout no lo descuenta automáticamente.
+
+| Plan | Precio inicial | Productos al mes | Regalos | Entregas | Tope adicional |
+|---|---:|---:|---:|---|---:|
+| El picoteo | $29.990 | 4 | 1 | 1 | $0 |
+| La mismísima sobremesa | $49.990 | 8 | 2 | 1 o 2 | $0 |
+| Los malos pa' la fiesta | $69.990 | 12 | 3 | 1 o 2 | $5.000 |
+
+La migración crea los planes faltantes sin asignar productos. En planes coincidentes solo actualiza las cuatro reglas. Conserva precio, estado y selección de productos. La lista `productosId` puede estar vacía hasta que ADMIN defina la selección. Para planes sin cantidad mensual configurada se suman las unidades asociadas.
+
+#### Mi suscripción
+
+La ruta `/usuarios/me/suscripcion` requiere el JWT de CLIENTE. La cuenta se obtiene del token. Cada cliente puede tener una suscripción activa o pausada.
+
+| Método | Comportamiento |
+|---|---|
+| GET | Devuelve el plan con sus reglas, las preferencias y las fechas estimadas. Devuelve 404 si no hay suscripción vigente. |
+| POST | Registra una suscripción y responde 201. Una segunda alta devuelve 409. |
+| PATCH | Permite actualizar el plan, el kit, los días de entrega, la dirección o el medio de pago. Para cambiar de plan envía también las preferencias que deban cambiar según sus reglas. |
+| DELETE | Cancela la suscripción y responde 204. Conserva el registro histórico y libera las referencias de dirección y pago. |
+
+Ejemplo de alta para un plan con un regalo. Usa los IDs reales de `GET /suscripciones?activa=true`, `GET /direcciones` y `GET /metodos-pago`.
+
+```json
+{
+  "planId": 1,
+  "estiloKit": "casa",
+  "regalos": ["Taza"],
+  "diasEntrega": [12],
+  "direccionId": 1,
+  "metodoPagoId": 1
+}
+```
+
+El estilo admite `picnic` o `casa`. Los regalos son nombres elegidos en la interfaz. La API valida su cantidad y formato. Los días del mes deben ser distintos y estar entre 1 y 31. El método de pago y la dirección deben pertenecer al cliente y estar activos. Mientras estén asociados, intentar eliminarlos devuelve 409.
+
+Para pausar envía `{"estado":"pausada","pausaHasta":"2030-04-15"}` con una fecha futura. Para reactivar antes envía `{"estado":"activa"}`. Al llegar la fecha indicada, la API vuelve a mostrar la suscripción como activa según el calendario de Santiago. Durante la pausa, ambas fechas estimadas son `null`.
+
+La próxima entrega se estima a partir del siguiente día elegido y el próximo cobro según el día del alta. En meses cortos se usa el último día disponible. Estas operaciones guardan preferencias sin generar pedidos, descontar stock ni ejecutar pagos.
+
 ## 7. Documentación de la API
 
 La ruta `GET /` devuelve `{"servicio":"La Sobremesa API","estado":"ok"}` cuando NestJS responde. Esta consulta no comprueba la conexión a MySQL.

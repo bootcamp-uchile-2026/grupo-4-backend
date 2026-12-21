@@ -177,6 +177,10 @@ erDiagram
         VARCHAR_150 nombre
         TEXT descripcion
         DECIMAL_12_2 precio
+        INT productos_mes
+        TINYINT regalos_kit
+        TINYINT max_entregas
+        INT tope_despacho_extra
         BOOLEAN activa
     }
     suscripcion_productos {
@@ -190,6 +194,12 @@ erDiagram
         INT suscripcion_id FK
         TIMESTAMP fecha_inicio
         VARCHAR_30 estado
+        INT direccion_id FK
+        INT metodo_pago_id FK
+        VARCHAR_12 estilo_kit
+        JSON regalos
+        JSON dias_entrega
+        DATE pausa_hasta
     }
     metodos_pago {
         INT id PK
@@ -259,6 +269,8 @@ erDiagram
     productos ||--o{ favoritos : "producto_id"
     suscripciones ||--o{ suscripcion_productos : "suscripcion_id"
     productos ||--o{ suscripcion_productos : "producto_id"
+    direcciones |o--o{ suscripciones_usuarios : "direccion_id"
+    metodos_pago |o--o{ suscripciones_usuarios : "metodo_pago_id"
     usuarios ||--o{ suscripciones_usuarios : "usuario_id"
     suscripciones ||--o{ suscripciones_usuarios : "suscripcion_id"
     usuarios ||--o{ metodos_pago : "usuario_id"
