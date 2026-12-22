@@ -41,7 +41,9 @@ export class ItemsCarritoQueryDto {
     description: 'Filtra por tipo de conservación del producto',
   })
   @IsOptional({ message: 'tipoConservacion es opcional' })
-  @IsEnum(TipoConservacion, { message: 'tipoConservacion no es válido' })
+  @IsEnum(TipoConservacion, {
+    message: `tipoConservacion debe ser uno de: ${Object.values(TipoConservacion).join(', ')}`,
+  })
   tipoConservacion?: TipoConservacion;
 
   @ApiPropertyOptional({

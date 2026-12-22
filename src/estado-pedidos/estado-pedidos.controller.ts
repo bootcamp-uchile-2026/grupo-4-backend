@@ -84,7 +84,7 @@ export class EstadoPedidosController {
   @ApiOperation({
     summary: 'Cambiar el estado de un pedido',
     description:
-      'Solo ADMIN. Respeta las transiciones válidas: Pendiente → Confirmado → En preparación → En despacho → Entregado; se puede cancelar hasta antes del despacho.',
+      'Solo ADMIN. Respeta las transiciones válidas: PENDIENTE → CONFIRMADO → EN_PREPARACION → EN_DESPACHO → ENTREGADO; se puede cancelar hasta antes del despacho.',
   })
   @ApiOkResponse({
     type: EstadoPedidoResponseDto,
@@ -106,7 +106,7 @@ export class EstadoPedidosController {
   @ApiOperation({
     summary: 'Cancelar un pedido',
     description:
-      'El dueño puede cancelar mientras el pedido esté Pendiente o Confirmado; un ADMIN hasta antes del despacho. Devuelve el stock y deja el pago pendiente de reembolso.',
+      'El dueño puede cancelar mientras el pedido esté PENDIENTE o CONFIRMADO; un ADMIN hasta antes del despacho. Devuelve el stock y deja el pago pendiente de reembolso.',
   })
   @ApiOkResponse({
     type: EstadoPedidoResponseDto,

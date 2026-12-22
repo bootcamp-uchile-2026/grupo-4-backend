@@ -17,7 +17,9 @@ export class HistorialPedidosQueryDto {
     description: 'Filtra por estado del pedido',
   })
   @IsOptional()
-  @IsEnum(EstadoPedido, { message: 'estado no es válido' })
+  @IsEnum(EstadoPedido, {
+    message: `estado debe ser uno de: ${Object.values(EstadoPedido).join(', ')}`,
+  })
   estado?: EstadoPedido;
 
   @ApiPropertyOptional({

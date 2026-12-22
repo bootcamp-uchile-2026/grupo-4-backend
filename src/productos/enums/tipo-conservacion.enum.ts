@@ -1,5 +1,5 @@
 export enum TipoConservacion {
-  AMBIENTE = 'Ambiente',
-  REFRIGERADO = 'Refrigerado',
-  CONGELADO = 'Congelado',
+  AMBIENTE = 'AMBIENTE',
+  REFRIGERADO = 'REFRIGERADO',
+  CONGELADO = 'CONGELADO',
 }
