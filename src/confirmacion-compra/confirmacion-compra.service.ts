@@ -61,7 +61,7 @@ export class ConfirmacionCompraService {
       numeroPedido: pedido.id,
       descuentoDespacho: Number(pedido.descuento_despacho),
       mensaje: '¡Gracias por tu compra!',
-      detalleEmail: 'Te enviaremos un email con los detalles de tu pedido.',
+      detalleEmail: 'Puedes consultar el detalle en tu historial de pedidos.',
       entregaEstimada:
         metodo?.tipo === TipoEntrega.RETIRO_EN_TIENDA && fecha
           ? `Retiro en tienda desde el ${textoFecha}`

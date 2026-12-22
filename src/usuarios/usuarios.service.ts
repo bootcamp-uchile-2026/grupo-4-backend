@@ -56,10 +56,17 @@ export class UsuariosService {
       if (
         error instanceof QueryFailedError &&
         'code' in error &&
-        error.code === 'ER_DUP_ENTRY' &&
-        error.message.includes('uq_usuarios_rut')
+        error.code === 'ER_DUP_ENTRY'
       ) {
-        throw new ConflictException('Ya existe un usuario con ese RUT.');
+        if (!error.message.includes('uq_usuarios_rut'))
+          throw new ConflictException({
+            campo: 'email',
+            message: 'Ya existe un usuario con ese email.',
+          });
+        throw new ConflictException({
+          campo: 'rut',
+          message: 'Ya existe un usuario con ese RUT.',
+        });
       }
       throw error;
     }
@@ -77,7 +84,10 @@ export class UsuariosService {
 
   async create(dto: CreateUsuarioDto): Promise<UsuarioResponseDto> {
     if (await this.repo.existsBy({ email: dto.email })) {
-      throw new ConflictException('Ya existe un usuario con ese email.');
+      throw new ConflictException({
+        campo: 'email',
+        message: 'Ya existe un usuario con ese email.',
+      });
     }
 
     const rol = await this.buscarRol(RolUsuario.CLIENTE);
@@ -102,7 +112,10 @@ export class UsuariosService {
 
   async createAdmin(dto: CreateUsuarioAdminDto): Promise<UsuarioResponseDto> {
     if (await this.repo.existsBy({ email: dto.email })) {
-      throw new ConflictException('Ya existe un usuario con ese email.');
+      throw new ConflictException({
+        campo: 'email',
+        message: 'Ya existe un usuario con ese email.',
+      });
     }
 
     const rol = await this.buscarRol(dto.rol);
@@ -271,7 +284,10 @@ export class UsuariosService {
           id: Not(id),
         }))
       ) {
-        throw new ConflictException('Ya existe un usuario con ese email.');
+        throw new ConflictException({
+          campo: 'email',
+          message: 'Ya existe un usuario con ese email.',
+        });
       }
 
       if (dto.nombre !== undefined) {

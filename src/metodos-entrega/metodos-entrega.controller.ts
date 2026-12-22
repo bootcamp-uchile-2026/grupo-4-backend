@@ -36,18 +36,38 @@ import { CotizarEntregaDto } from './dto/cotizar-entrega.dto';
 import { UpdateMetodosEntregaDto } from './dto/update-metodos-entrega.dto';
 import { CotizacionEntregaResponseDto } from './dto/response-cotizar-entrega.dto';
 
-@ApiTags('Métodos de entrega')
-@ApiBearerAuth()
-@UseGuards(AuthGuard, RolesGuard)
-@Roles(RolUsuario.ADMIN)
-@Controller('metodos-entrega')
-@ApiResponse({ status: 401, description: 'No autenticado.' })
-@ApiResponse({ status: 403, description: 'No tienes permisos.' })
-export class MetodosEntregaController {
-  constructor(private readonly metodosEntregaService: MetodosEntregaService) {}
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import type { Request } from 'express';
 
+// La lista pública no necesita token. Para incluir inactivos se valida
+// el rol actual en la base, igual que en las operaciones administrativas.
+@Injectable()
+class ConsultaEntregaGuard implements CanActivate {
+  constructor(
+    private readonly auth: AuthGuard,
+    private readonly roles: RolesGuard,
+  ) {}
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const req = context.switchToHttp().getRequest<Request>();
+    if (req.query.incluirInactivos === 'true') {
+      return (
+        (await this.auth.canActivate(context)) &&
+        this.roles.canActivate(context)
+      );
+    }
+    return (
+      req.headers.authorization === undefined || this.auth.canActivate(context)
+    );
+  }
+}
+
+@ApiTags('Métodos de entrega')
+@Controller('metodos-entrega')
+export class ConsultaEntregaController {
+  constructor(private readonly metodosEntregaService: MetodosEntregaService) {}
   @ApiOperation({
-    summary: 'Obtener todos los métodos de entrega',
+    summary:
+      'Consultar métodos activos sin sesión o incluir inactivos como ADMIN',
   })
   @ApiOkResponse({
     type: [MetodoEntregaResponseDto],
@@ -57,10 +77,16 @@ export class MetodosEntregaController {
     status: 403,
     description: 'Solo un ADMIN puede usar incluirInactivos.',
   })
-  @Roles(...TODOS_LOS_ROLES)
+  @ApiResponse({
+    status: 401,
+    description:
+      'Token inválido o falta autenticación para consultar inactivos.',
+  })
+  @UseGuards(ConsultaEntregaGuard)
+  @Roles(RolUsuario.ADMIN)
   @Get()
-  findAll(@Query() query: MetodosEntregaQueryDto, @ActorActual() actor: Actor) {
-    return this.metodosEntregaService.findAll(query, actor);
+  findAll(@Query() query: MetodosEntregaQueryDto) {
+    return this.metodosEntregaService.findAll(query);
   }
 
   @ApiOperation({
@@ -72,12 +98,23 @@ export class MetodosEntregaController {
     description: 'Métodos evaluados para los productos y la comuna indicados',
   })
   @ApiResponse({ status: 404, description: 'Algún producto no existe.' })
-  @Roles(...TODOS_LOS_ROLES)
+  @ApiResponse({ status: 400, description: 'Datos de cotización inválidos.' })
   @Post('cotizar')
   @HttpCode(200)
   cotizar(@Body() cotizarEntregaDto: CotizarEntregaDto) {
     return this.metodosEntregaService.cotizar(cotizarEntregaDto);
   }
+}
+
+@ApiTags('Métodos de entrega')
+@ApiBearerAuth()
+@UseGuards(AuthGuard, RolesGuard)
+@Roles(RolUsuario.ADMIN)
+@Controller('metodos-entrega')
+@ApiResponse({ status: 401, description: 'No autenticado.' })
+@ApiResponse({ status: 403, description: 'No tienes permisos.' })
+export class MetodosEntregaController {
+  constructor(private readonly metodosEntregaService: MetodosEntregaService) {}
 
   @ApiOperation({
     summary: 'Obtener un método de entrega por su ID',

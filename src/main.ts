@@ -104,6 +104,11 @@ async function bootstrap() {
       timestamp: { type: 'string', format: 'date-time' },
       path: { type: 'string' },
       requestId: { type: 'string' },
+      campo: {
+        type: 'string',
+        enum: ['email', 'rut'],
+        description: 'Solo en conflictos 409 por correo o RUT duplicado.',
+      },
     },
   };
   for (const ruta of Object.values(document.paths)) {

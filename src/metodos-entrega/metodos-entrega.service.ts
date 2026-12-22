@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
@@ -133,12 +132,7 @@ export class MetodosEntregaService {
 
   async findAll(
     query: MetodosEntregaQueryDto,
-    actor: Actor,
   ): Promise<MetodoEntregaResponseDto[]> {
-    if (query.incluirInactivos && !actor.esAdmin)
-      throw new ForbiddenException(
-        'Solo un administrador puede incluir métodos inactivos.',
-      );
     const metodos = await this.repo.find({
       where: query.incluirInactivos ? {} : { activo: true },
       order: { id: 'ASC' },
@@ -316,6 +310,7 @@ export class MetodosEntregaService {
 
     const productos = await this.productos.findBy({
       id: In([...cantidades.keys()]),
+      activo: true,
     });
     const faltantes = [...cantidades.keys()].filter(
       (id) => !productos.some((p) => p.id === id),

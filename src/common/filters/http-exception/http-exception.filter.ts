@@ -28,6 +28,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const response = context.getResponse<Response>();
     const request = context.getRequest<Request>();
 
+    let campo: 'email' | 'rut' | undefined;
     let statusCode = 500;
     let message: string | string[] = 'Error interno del servidor';
 
@@ -40,9 +41,15 @@ export class HttpExceptionFilter implements ExceptionFilter {
         message = detail;
       } else if (typeof detail === 'object' && detail !== null) {
         const details = detail as {
+          campo?: unknown;
           message?: string | string[];
         };
 
+        if (
+          statusCode === 409 &&
+          (details.campo === 'email' || details.campo === 'rut')
+        )
+          campo = details.campo;
         message = details.message ?? exception.message;
       }
     }
@@ -79,6 +86,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
           ? 'INTERNAL_SERVER_ERROR'
           : (errores[statusCode] ?? 'HTTP_ERROR'),
       message,
+      ...(campo ? { campo } : {}),
       timestamp: new Date().toISOString(),
       path: request.path,
       requestId: request.id,
