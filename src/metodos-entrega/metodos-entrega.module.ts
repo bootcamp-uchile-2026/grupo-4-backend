@@ -6,7 +6,10 @@ import { Producto } from '../productos/entities/producto.entity';
 import { TiemposEntregaModule } from '../tiempos-entrega/tiempos-entrega.module';
 import { ZonasDespachoModule } from '../zonas-despacho/zonas-despacho.module';
 import { MetodosEntrega } from './entities/metodos-entrega.entity';
-import { MetodosEntregaController } from './metodos-entrega.controller';
+import {
+  ConsultaEntregaController,
+  MetodosEntregaController,
+} from './metodos-entrega.controller';
 import { MetodosEntregaService } from './metodos-entrega.service';
 
 @Module({
@@ -16,7 +19,7 @@ import { MetodosEntregaService } from './metodos-entrega.service';
     ZonasDespachoModule,
     TiemposEntregaModule,
   ],
-  controllers: [MetodosEntregaController],
+  controllers: [ConsultaEntregaController, MetodosEntregaController],
   providers: [MetodosEntregaService],
   exports: [MetodosEntregaService],
 })

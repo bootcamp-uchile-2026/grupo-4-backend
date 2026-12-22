@@ -20,8 +20,9 @@ export class ConfirmacionCompraResponseDto {
   mensaje: string;
 
   @ApiProperty({
-    example: 'Te enviaremos un email con los detalles de tu pedido.',
-    description: 'Información sobre el correo de confirmación',
+    example: 'Puedes consultar el detalle en tu historial de pedidos.',
+    description:
+      'Indicación para consultar el pedido. Se conserva el nombre del campo por compatibilidad.',
   })
   detalleEmail: string;
 

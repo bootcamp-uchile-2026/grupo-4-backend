@@ -123,15 +123,24 @@ export class ProveedoresService {
     const email = dto.email.trim().toLowerCase();
 
     if (await this.usuariosRepository.existsBy({ email })) {
-      throw new ConflictException('Ya existe un usuario con ese email');
+      throw new ConflictException({
+        campo: 'email',
+        message: 'Ya existe un usuario con ese email',
+      });
     }
 
     if (await this.repository.existsBy({ email })) {
-      throw new ConflictException('Ya existe un proveedor con ese email');
+      throw new ConflictException({
+        campo: 'email',
+        message: 'Ya existe un proveedor con ese email',
+      });
     }
 
     if (await this.usuariosRepository.existsBy({ rut: dto.rut })) {
-      throw new ConflictException('Ya existe un usuario con ese RUT.');
+      throw new ConflictException({
+        campo: 'rut',
+        message: 'Ya existe un usuario con ese RUT.',
+      });
     }
 
     const rol = await this.rolesRepository.findOneBy({
@@ -295,9 +304,15 @@ export class ProveedoresService {
       error.code === 'ER_DUP_ENTRY'
     ) {
       if (error instanceof Error && error.message.includes('uq_usuarios_rut')) {
-        throw new ConflictException('Ya existe un usuario con ese RUT.');
+        throw new ConflictException({
+          campo: 'rut',
+          message: 'Ya existe un usuario con ese RUT.',
+        });
       }
-      throw new ConflictException('El correo electrónico ya está registrado');
+      throw new ConflictException({
+        campo: 'email',
+        message: 'El correo electrónico ya está registrado',
+      });
     }
   }
 

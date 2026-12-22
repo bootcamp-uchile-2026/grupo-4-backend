@@ -300,6 +300,8 @@ La modificación del rol de un usuario está restringida a usuarios autenticados
 
 Inicia sesión con `POST /autenticacion/login` y envía el token en `Authorization: Bearer <token>`. Su duración configurada es de dos horas. Para consultar o editar el perfil utiliza `GET /usuarios/me` o `PATCH /usuarios/me`. La actualización admite campos parciales. Para cambiar la contraseña, envía juntos `passwordActual` y `password`. Si la contraseña actual falta o es incorrecta, la API responde 400 sin guardar cambios. La administración de usuarios por ID requiere el rol ADMIN.
 
+En el registro y la gestión de usuarios y proveedores, un error 409 por correo o RUT duplicado incluye `campo` con valor `email` o `rut`. Otros conflictos pueden omitirlo.
+
 #### Foto de perfil y productor asociado
 
 Las respuestas de usuarios incluyen `imagen` (ruta pública relativa o null) y `proveedorId` (ID del productor o null). El titular sube o reemplaza su foto en `POST /usuarios/me/imagen` con JWT y el campo multipart `imagen` (JPG, PNG o WEBP de hasta 1 MB). Recibe el perfil actualizado (201). `DELETE /usuarios/me/imagen` retira la foto y responde 204.
@@ -404,9 +406,13 @@ La migración `SeedMetodosEntrega1797379201000` crea los métodos de entrega a d
 | Despacho estándar | $3.000 | 3 a 5 días hábiles | Desde $50.000 de subtotal |
 | Despacho express | $5.000 | 1 día hábil | Sin umbral |
 
-Ambos admiten productos a temperatura ambiente, refrigerados y congelados. Inicialmente no tienen restricciones por comuna. Si la zona tiene plazos propios, estos prevalecen. Consulta `GET /metodos-entrega` con el JWT del cliente y usa los ID recibidos. ADMIN puede cambiar las opciones desde `PATCH /metodos-entrega/{id}`.
+Ambos admiten productos a temperatura ambiente, refrigerados y congelados. Inicialmente no tienen restricciones por comuna. Si la zona tiene plazos propios, estos prevalecen. Para ver los métodos activos usa `GET /metodos-entrega` sin sesión. Solo ADMIN puede incluir inactivos con `?incluirInactivos=true`. ADMIN puede cambiar las opciones desde `PATCH /metodos-entrega/{id}`.
 
 Al revertir la migración se conservan los métodos para proteger configuraciones anteriores y pedidos asociados.
+
+### Cotización antes de iniciar sesión
+
+`POST /metodos-entrega/cotizar` recibe, por ejemplo, `{"comuna":"Paine","items":[{"productoId":1,"cantidad":2}]}`. Devuelve tarifas y plazos para productos activos sin usar datos personales ni reservar stock. El beneficio personal de despacho se calcula al iniciar sesión en `POST /checkout/resumen`. El resumen y la confirmación mediante `POST /checkout` requieren JWT.
 
 ### Direcciones guardadas
 
@@ -425,7 +431,7 @@ Usa el JWT del cliente durante todo el flujo y reemplaza los identificadores de 
 2. Agrega unidades con `POST /carrito/items` y `{"itemId":1,"quantity":2}`. Para fijar la cantidad utiliza `PATCH /carrito/items/{itemId}`. Consulta el carrito con `GET /carrito`.
 3. Envía `{"direccionId":1,"metodoEntregaId":1}` a `POST /checkout/resumen`. Revisa `problemas`, `puedeConfirmar`, `costoEnvio` y `total`. La consulta no reserva stock.
 4. Usa solo tarjetas ficticias en `POST /tarjetas`. Prueba con `{"numero":"4242424242424242","cvv":"123","vencimiento":"12/35","nombre":"Ana Prueba"}`. Envía el `tokenPasarela` recibido a `POST /metodos-pago` y guarda el ID obtenido.
-5. Envía `{"direccionId":1,"metodoEntregaId":1,"metodoPagoId":1}` a `POST /checkout`. Puedes incluir `datosFacturacion`. Con un pago aprobado recibes `pedido`, `pago` y `confirmacion`. Se descuenta el stock, se registra el despacho a domicilio y se vacía el carrito en la misma transacción.
+5. Envía `{"direccionId":1,"metodoEntregaId":1,"metodoPagoId":1}` a `POST /checkout`. Puedes incluir `datosFacturacion`. El campo `confirmacion.detalleEmail` dirige al historial. La compra no envía un correo automático. Con un pago aprobado recibes `pedido`, `pago` y `confirmacion`. Se descuenta el stock, se registra el despacho a domicilio y se vacía el carrito en la misma transacción.
 6. Consulta `GET /historial-pedidos`, `GET /pedidos/{id}` y `GET /confirmacion-compra/{pedidoId}`. Para consultar los cambios de estado utiliza `GET /pedidos/{pedidoId}/estado/historial`.
 
 La pasarela simula pagos. La tarjeta de prueba `4000000000000002` provoca un 402 al confirmar. El carrito conserva los productos y la compra no descuenta stock. Una cancelación admitida en `POST /pedidos/{pedidoId}/estado/cancelar` repone las unidades y deja el pago aprobado pendiente de reembolso.
