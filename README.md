@@ -410,6 +410,13 @@ Ambos admiten productos a temperatura ambiente, refrigerados y congelados. Inici
 
 Al revertir la migración se conservan los métodos para proteger configuraciones anteriores y pedidos asociados.
 
+#### Eliminación de métodos de entrega y de pago
+
+- `DELETE /metodos-entrega/{id}` requiere ADMIN. Si existen pedidos asociados responde 409. Para conservar el historial se puede desactivar el método con `PATCH` y `{"activo":false}`.
+- `DELETE /metodos-pago/{id}` requiere ser titular. Si hay una suscripción activa o pausada que lo usa responde 409. Los métodos con pagos registrados se archivan.
+
+Ambas operaciones responden 204 sin cuerpo al completarse. El cliente debe evitar leer JSON en esa respuesta.
+
 ### Cotización antes de iniciar sesión
 
 `POST /metodos-entrega/cotizar` recibe, por ejemplo, `{"comuna":"Paine","items":[{"productoId":1,"cantidad":2}]}`. Devuelve tarifas y plazos para productos activos sin usar datos personales ni reservar stock. El beneficio personal de despacho se calcula al iniciar sesión en `POST /checkout/resumen`. El resumen y la confirmación mediante `POST /checkout` requieren JWT.
