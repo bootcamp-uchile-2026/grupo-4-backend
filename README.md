@@ -361,6 +361,8 @@ ADMIN puede crear y editar categorías con JSON o con `multipart/form-data` en `
 
 Al editar una categoría, omitir `descripcion` conserva el texto y enviar `null` o texto vacío lo elimina.
 
+El campo `tipoConservacion` y el filtro del mismo nombre aceptan `AMBIENTE`, `REFRIGERADO` y `CONGELADO`. Estos códigos también se usan en el carrito y en `tiposConservacionPermitidos` de los métodos de entrega.
+
 Cada producto pertenece a una categoría. Para buscar en varias, repite el parámetro en la consulta, por ejemplo `GET /productos?categoriaId=1&categoriaId=2&pagina=1&limite=9`. Se incluyen los productos de cualquiera de las categorías antes de paginar. Los ID repetidos no duplican productos. Para buscar en todas, omite el parámetro. Al crear o editar un producto, `categoriaId` sigue siendo un número.
 
 `GET /productos` devuelve una lista de productos activos. Admite los filtros `nombre`, `categoriaId`, `proveedorId`, `precioMin`, `precioMax`, `tipoConservacion`, `tieneDescuento`, `disponible` y `destacado`. Los filtros de precio se aplican al precio base. El orden por precio considera el descuento.
@@ -443,7 +445,9 @@ Usa el JWT del cliente durante todo el flujo y reemplaza los identificadores de 
 
 La pasarela simula pagos. La tarjeta de prueba `4000000000000002` provoca un 402 al confirmar. El carrito conserva los productos y la compra no descuenta stock. Una cancelación admitida en `POST /pedidos/{pedidoId}/estado/cancelar` repone las unidades y deja el pago aprobado pendiente de reembolso.
 
-Un ADMIN puede crear pedidos manuales con `POST /pedidos` y avanzar un pedido confirmado mediante `PATCH /pedidos/{pedidoId}/estado`, enviando sucesivamente el campo `estado` con los valores `En preparación`, `En despacho` y `Entregado`. El ranking de ventas excluye las unidades de pedidos pendientes y cancelados.
+La API usa los estados `PENDIENTE`, `CONFIRMADO`, `EN_PREPARACION`, `EN_DESPACHO`, `ENTREGADO` y `CANCELADO` en pedidos, filtros e historial. Los clientes pueden mostrar las etiquetas con espacios y tildes.
+
+Un ADMIN puede crear pedidos manuales con `POST /pedidos` y avanzar un pedido confirmado mediante `PATCH /pedidos/{pedidoId}/estado`, enviando sucesivamente el campo `estado` con los valores `EN_PREPARACION`, `EN_DESPACHO` y `ENTREGADO`. El ranking de ventas excluye las unidades de pedidos pendientes y cancelados.
 
 ### 6.8. Suscripciones
 

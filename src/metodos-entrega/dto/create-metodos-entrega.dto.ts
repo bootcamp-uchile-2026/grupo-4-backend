@@ -105,7 +105,7 @@ export class CreateMetodosEntregaDto {
   })
   @IsEnum(TipoConservacion, {
     each: true,
-    message: 'tiposConservacionPermitidos contiene un valor inválido',
+    message: `Valores permitidos para tiposConservacionPermitidos: ${Object.values(TipoConservacion).join(', ')}`,
   })
   tiposConservacionPermitidos: TipoConservacion[];
 

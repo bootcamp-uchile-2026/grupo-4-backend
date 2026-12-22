@@ -1,11 +1,11 @@
 /** Estados de un pedido tal como los expone la API. */
 export enum EstadoPedido {
-  PENDIENTE = 'Pendiente',
-  CONFIRMADO = 'Confirmado',
-  EN_PREPARACION = 'En preparación',
-  EN_DESPACHO = 'En despacho',
-  ENTREGADO = 'Entregado',
-  CANCELADO = 'Cancelado',
+  PENDIENTE = 'PENDIENTE',
+  CONFIRMADO = 'CONFIRMADO',
+  EN_PREPARACION = 'EN_PREPARACION',
+  EN_DESPACHO = 'EN_DESPACHO',
+  ENTREGADO = 'ENTREGADO',
+  CANCELADO = 'CANCELADO',
 }
 
 /** Valores del ENUM de `pedidos.estado` en la base de datos. */

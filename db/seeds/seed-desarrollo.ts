@@ -163,7 +163,7 @@ async function cargarDatos() {
           ingredientes,
           valor_nutricional: 'No informado',
           tipo_conservacion:
-            categoria === 'Lácteos' ? 'Refrigerado' : 'Ambiente',
+            categoria === 'Lácteos' ? 'REFRIGERADO' : 'AMBIENTE',
           fecha_vencimiento: new Date(Date.now() + 365 * 86400000),
           precio: String(precio),
           descuento: String(descuento),
