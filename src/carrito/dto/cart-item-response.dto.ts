@@ -26,7 +26,7 @@ export class CartItemResponseDto {
     minimum: 1,
     description: 'Cantidad de unidades del producto',
   })
-  quantity: number;
+  cantidad: number;
 
   @ApiProperty({
     example: 39980,

@@ -20,8 +20,8 @@ export class CreateItemsCarritoDto {
     description: 'Cantidad de unidades del producto a agregar al carrito',
   })
   @Type(() => Number)
-  @IsInt({ message: 'quantity debe ser un número entero' })
-  @Min(1, { message: 'quantity debe ser al menos 1' })
-  @Max(99, { message: 'quantity no puede superar 99' })
-  quantity: number;
+  @IsInt({ message: 'cantidad debe ser un número entero' })
+  @Min(1, { message: 'cantidad debe ser al menos 1' })
+  @Max(99, { message: 'cantidad no puede superar 99' })
+  cantidad: number;
 }

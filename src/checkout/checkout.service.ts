@@ -139,7 +139,7 @@ export class CheckoutService {
 
     return {
       items: lineas,
-      totalItems: lineas.reduce((suma, l) => suma + l.quantity, 0),
+      totalItems: lineas.reduce((suma, l) => suma + l.cantidad, 0),
       subtotal: centavosAPesos(subtotalCentavos),
       metodoEntrega,
       descuentoDespacho: centavosAPesos(descuento),
