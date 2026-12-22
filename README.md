@@ -314,8 +314,8 @@ Omitir `proveedorId` conserva la asociación. Enviar `null` la elimina sin borra
 
 Configura `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` y `SMTP_PASS` en el archivo privado `.env` de cada entorno. El usuario debe ser la dirección remitente. El puerto 465 usa TLS desde el inicio y el 587 exige STARTTLS. Sin configuración, las solicitudes de envío devuelven 403. El servidor no almacena correos pendientes para reintentos. Un 202 indica que aceptó la solicitud, sin garantizar la entrega.
 
-- `POST /recuperacion-password` recibe `email`. Devuelve 202 tanto para correos registrados como desconocidos. El código dura 15 minutos.
-- `POST /recuperacion-password/confirmar` recibe `token` y `nuevaPassword` de 8 a 72 caracteres. Devuelve 200 si la contraseña cambia.
+- `POST /recuperaciones-contrasena` recibe `email`. Devuelve 202 tanto para correos registrados como desconocidos. El código dura 15 minutos.
+- `PATCH /recuperaciones-contrasena` recibe `token` y `nuevaPassword` de 8 a 72 caracteres. Envía ambos campos en el cuerpo JSON. Devuelve 200 si la contraseña cambia.
 - Tras iniciar sesión, `POST /verificacion-correo` usa el JWT para enviar un código válido por 24 horas. `POST /verificacion-correo/confirmar` recibe `token`. Consulta el estado propio con `GET /verificacion-correo/estado` y JWT.
 - Si el sitio ya tiene pantallas de confirmación, configura `RECUPERACION_URL` y `VERIFICACION_URL` con sus direcciones HTTPS sin fragmentos. La aplicación lee el código desde `#token=...`, lo retira del navegador y confirma mediante POST. Sin URL, el mensaje contiene solo el código para copiar.
 - Cada código tiene un único uso. Solicitar otro invalida el anterior para la misma finalidad. Un código incorrecto, usado o vencido devuelve 400.
@@ -437,7 +437,7 @@ Mis datos, checkout y suscripciones comparten `/direcciones`. Se conservan los I
 Usa el JWT del cliente durante todo el flujo y reemplaza los identificadores de ejemplo por los que devuelva la API.
 
 1. Guarda una dirección en `POST /direcciones` y conserva su `id`.
-2. Agrega unidades con `POST /carrito/items` y `{"itemId":1,"quantity":2}`. Para fijar la cantidad utiliza `PATCH /carrito/items/{itemId}`. Consulta el carrito con `GET /carrito`.
+2. Agrega unidades con `POST /carrito/items` y `{"itemId":1,"cantidad":2}`. Para fijar la cantidad utiliza `PATCH /carrito/items/{itemId}` con `{"cantidad":2}`. El carrito y el resumen de compra devuelven `cantidad` por línea. Para ordenar los ítems por cantidad usa `sortBy=cantidad`. Consulta el carrito con `GET /carrito`.
 3. Envía `{"direccionId":1,"metodoEntregaId":1}` a `POST /checkout/resumen`. Revisa `problemas`, `puedeConfirmar`, `costoEnvio` y `total`. La consulta no reserva stock.
 4. Usa solo tarjetas ficticias en `POST /tarjetas`. Prueba con `{"numero":"4242424242424242","cvv":"123","vencimiento":"12/35","nombre":"Ana Prueba"}`. Envía el `tokenPasarela` recibido a `POST /metodos-pago` y guarda el ID obtenido.
 5. Envía `{"direccionId":1,"metodoEntregaId":1,"metodoPagoId":1}` a `POST /checkout`. Puedes incluir `datosFacturacion`. El campo `confirmacion.detalleEmail` dirige al historial. La compra no envía un correo automático. Con un pago aprobado recibes `pedido`, `pago` y `confirmacion`. Se descuenta el stock, se registra el despacho a domicilio y se vacía el carrito en la misma transacción.
@@ -536,13 +536,13 @@ docker login
 Construye la imagen desde la raíz del proyecto, utilizando una etiqueta de versión:
 
 ```bash
-docker build -t tu-usuario/lasobremesa:1.3.1 .
+docker build -t tu-usuario/lasobremesa:2.0.0 .
 ```
 
 Publica la imagen:
 
 ```bash
-docker push tu-usuario/lasobremesa:1.3.1
+docker push tu-usuario/lasobremesa:2.0.0
 ```
 
 Antes de publicar o desplegar, verifica que la imagen se haya construido desde el commit definitivo y que la etiqueta coincida con `package.json` y el tag de Git.
@@ -550,7 +550,7 @@ Antes de publicar o desplegar, verifica que la imagen se haya construido desde e
 Configura en `.env` la imagen que deseas desplegar:
 
 ```dotenv
-DOCKER_IMAGE=tu-usuario/lasobremesa:1.3.1
+DOCKER_IMAGE=tu-usuario/lasobremesa:2.0.0
 ```
 
 Si el repositorio de Docker Hub es privado, el servidor de producción deberá contar con la autenticación correspondiente.
@@ -749,9 +749,16 @@ No se deben incorporar cambios directamente a ramas protegidas fuera del proceso
 
 El backend incluye registro y perfil, autenticación JWT, administración por roles, productos, categorías, proveedores, imágenes, inventario, favoritos personales, destacados de tienda y reseñas. El catálogo admite filtros, ordenamiento y paginación opcional.
 
-La versión 1.3.1 incorpora la recuperación y verificación por correo con SMTP, exige la contraseña actual en los cambios de clave del perfil y documenta en Swagger la respuesta del login y el formato de errores. Al editar un producto, la API devuelve 404 si falta una referencia. Un borrado bloqueado por dependencias devuelve 409.
+### Cambios de integración en 2.0.0
 
-La versión 1.3.0 incorpora `IntegrarCompras1797379200000` y `SeedMetodosEntrega1797379201000`. Para confirmar la versión desplegada consulta `info.version` en `/api-json`. La revisión de recuperación de contraseña, verificación de correo, HTTPS, rotación de logs y despliegue forma parte del cierre técnico. Antes de la entrega, contrasta el estado con el backlog y la versión desplegada.
+- La recuperación usa `POST /recuperaciones-contrasena` para solicitar el código y `PATCH /recuperaciones-contrasena` para cambiar la contraseña.
+- El carrito usa `cantidad` en lugar de `quantity`. Se mantiene `itemId`.
+- Las direcciones de entrega se gestionan en `/direcciones`. El checkout conserva `direccionId`.
+- Los tipos de conservación y los estados de pedido se expresan en mayúsculas, sin espacios ni tildes.
+- La eliminación correcta de métodos de pago y de entrega devuelve 204 sin cuerpo.
+- El inventario y los seguimientos se consultan en `/productos/{productoId}/stock` y `/despachos/{despachoId}/seguimientos`. Los rankings usan `/productos?orden=ventas` y `/categorias?orden=productos`.
+
+Las migraciones actualizan los datos de conservación y agregan el soporte para los planes mensuales, suscripciones de usuario, beneficio de despacho, fechas de reseñas, direcciones, imágenes y fichas de productos. Antes del despliegue respalda MySQL y coordina la actualización de los clientes. Comprueba la versión publicada en `info.version` de `/api-json`.
 
 ## 12. Contacto
 

@@ -102,8 +102,7 @@ export class ItemsCarritoService {
 
     const campo = query.sortBy ?? 'itemName';
     const sentido = query.order === 'DESC' ? -1 : 1;
-    const clave = (l: ItemsCarritoResponseDto) =>
-      campo === 'quantity' ? l.cantidad : l[campo];
+    const clave = (l: ItemsCarritoResponseDto) => l[campo];
     lineas.sort((a, b) => {
       const x = clave(a);
       const y = clave(b);
@@ -147,7 +146,7 @@ export class ItemsCarritoService {
         carrito_id: carrito.id,
         producto_id: producto.id,
       });
-      const total = (existente?.cantidad ?? 0) + dto.quantity;
+      const total = (existente?.cantidad ?? 0) + dto.cantidad;
 
       if (total > MAX_UNIDADES_POR_PRODUCTO)
         throw new BadRequestException(
@@ -195,10 +194,10 @@ export class ItemsCarritoService {
       if (!item)
         throw new NotFoundException('El producto no está en tu carrito.');
 
-      const problema = problemaDisponibilidad(item.rel_producto, dto.quantity);
+      const problema = problemaDisponibilidad(item.rel_producto, dto.cantidad);
       if (problema) throw new ConflictException(problema);
 
-      item.cantidad = dto.quantity;
+      item.cantidad = dto.cantidad;
       await repo.save(item);
       return this.aResponse(item);
     });

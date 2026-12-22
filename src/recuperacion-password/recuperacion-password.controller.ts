@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, Patch, Post } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SolicitarRecuperacionDto } from './dto/solicitar-recuperacion.dto';
@@ -7,7 +7,7 @@ import { MensajeResponseDto } from './dto/mensaje-response.dto';
 import { TokensCorreoService } from './tokens-correo.service';
 
 @ApiTags('Recuperación de contraseña')
-@Controller('recuperacion-password')
+@Controller('recuperaciones-contrasena')
 export class RecuperacionPasswordController {
   constructor(private readonly tokens: TokensCorreoService) {}
 
@@ -28,7 +28,7 @@ export class RecuperacionPasswordController {
     return this.tokens.solicitar(dto.email);
   }
 
-  @Post('confirmar')
+  @Patch()
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @HttpCode(200)
   @ApiOperation({ summary: 'Restablecer la contraseña con el código recibido' })

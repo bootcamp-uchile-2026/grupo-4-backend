@@ -16,7 +16,7 @@ import { TipoConservacion } from '../../productos/enums/tipo-conservacion.enum';
 export const CAMPOS_ORDENABLES = [
   'itemName',
   'unitPrice',
-  'quantity',
+  'cantidad',
   'subtotal',
 ] as const;
 export type CampoOrdenable = (typeof CAMPOS_ORDENABLES)[number];

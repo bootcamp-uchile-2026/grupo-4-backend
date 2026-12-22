@@ -73,7 +73,7 @@ export class CarritoService {
       itemId: producto.id,
       itemName: producto.nombre,
       unitPrice: centavosAPesos(unitario),
-      quantity: item.cantidad,
+      cantidad: item.cantidad,
       subtotal: centavosAPesos(unitario * item.cantidad),
       stockDisponible: producto.stock_cantidad,
       disponible: problemaDisponibilidad(producto, item.cantidad) === null,
@@ -94,7 +94,7 @@ export class CarritoService {
       cartId: carrito.id,
       userId: usuarioId,
       items: lineas,
-      totalItems: lineas.reduce((suma, l) => suma + l.quantity, 0),
+      totalItems: lineas.reduce((suma, l) => suma + l.cantidad, 0),
       totalPrice: centavosAPesos(
         items.reduce(
           (suma, i) =>
