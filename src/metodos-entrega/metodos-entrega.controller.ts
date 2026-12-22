@@ -163,15 +163,14 @@ export class MetodosEntregaController {
   @ApiOperation({
     summary: 'Eliminar un método de entrega por su ID',
   })
-  @ApiOkResponse({
-    description: 'Método de entrega eliminado correctamente',
-  })
+  @ApiResponse({ status: 204, description: 'Método de entrega eliminado.' })
   @ApiResponse({
     status: 409,
     description: 'El método está asociado a pedidos.',
   })
+  @HttpCode(204)
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
+  remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
     return this.metodosEntregaService.remove(id);
   }
 }

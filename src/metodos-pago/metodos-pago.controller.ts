@@ -7,6 +7,7 @@ import {
   Param,
   ParseIntPipe,
   Delete,
+  HttpCode,
   UseGuards,
 } from '@nestjs/common';
 import { MetodosPagoService } from './metodos-pago.service';
@@ -128,12 +129,17 @@ export class MetodosPagoController {
   @ApiOperation({
     summary: 'Eliminar un método de pago por su ID',
   })
-  @ApiOkResponse({
-    type: MetodoPagoResponseDto,
-    description: 'Método de pago eliminado',
+  @ApiResponse({ status: 204, description: 'Método de pago retirado.' })
+  @ApiResponse({
+    status: 409,
+    description: 'Método asociado a una suscripción activa o pausada.',
   })
+  @HttpCode(204)
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number, @ActorActual() actor: Actor) {
+  remove(
+    @Param('id', ParseIntPipe) id: number,
+    @ActorActual() actor: Actor,
+  ): Promise<void> {
     return this.metodosPagoService.remove(actor.id, id);
   }
 }

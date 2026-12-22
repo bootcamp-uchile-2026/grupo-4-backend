@@ -183,14 +183,13 @@ export class MetodosEntregaService {
     return this.aResponse(await this.repo.save(metodo));
   }
 
-  async remove(id: number): Promise<{ mensaje: string }> {
+  async remove(id: number): Promise<void> {
     const metodo = await this.buscar(id);
     if (await this.pedidos.existsBy({ metodo_entrega_id: id }))
       throw new ConflictException(
         'El método de entrega está asociado a pedidos; desactívalo (activo: false) en lugar de eliminarlo.',
       );
     await this.repo.remove(metodo);
-    return { mensaje: 'Método de entrega eliminado correctamente.' };
   }
 
   // ------------------------------------------------------------ evaluación

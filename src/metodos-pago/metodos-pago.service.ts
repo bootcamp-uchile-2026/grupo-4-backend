@@ -180,9 +180,9 @@ export class MetodosPagoService {
 
   /**
    * Elimina el método. Si ya tiene pagos asociados no puede borrarse (clave
-   * foránea): se archiva y deja de mostrarse. Devuelve el método eliminado.
+   * foránea): se archiva y deja de mostrarse.
    */
-  async remove(usuarioId: number, id: number): Promise<MetodoPagoResponseDto> {
+  async remove(usuarioId: number, id: number): Promise<void> {
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(MetodosPago);
       const metodo = await this.obtenerEntidad(usuarioId, id, manager);
@@ -199,7 +199,7 @@ export class MetodosPagoService {
         throw new ConflictException(
           'Cambia primero los datos de tu suscripción vigente.',
         );
-      const respuesta = this.aResponse(metodo);
+      const eraPredeterminado = metodo.es_predeterminado;
 
       const usado = await manager
         .getRepository(Pago)
@@ -212,7 +212,7 @@ export class MetodosPagoService {
         await repo.remove(metodo);
       }
 
-      if (respuesta.esPredeterminado) {
+      if (eraPredeterminado) {
         const reemplazo = await repo.findOne({
           where: { usuario_id: usuarioId, activo: true },
           order: { id: 'DESC' },
@@ -222,7 +222,6 @@ export class MetodosPagoService {
           await repo.save(reemplazo);
         }
       }
-      return respuesta;
     });
   }
 }
