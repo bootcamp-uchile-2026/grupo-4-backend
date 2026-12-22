@@ -1,5 +1,4 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsArray, IsEnum, IsInt, IsPositive } from 'class-validator';
 import { EstadoPedido } from '../../pedidos/enums/estado-pedido.enum';
 
 export class EstadoPedidoResponseDto {
@@ -8,8 +7,6 @@ export class EstadoPedidoResponseDto {
     minimum: 1,
     description: 'Identificador único del pedido',
   })
-  @IsInt()
-  @IsPositive()
   pedidoId: number;
 
   @ApiProperty({
@@ -17,7 +14,6 @@ export class EstadoPedidoResponseDto {
     example: EstadoPedido.EN_PREPARACION,
     description: 'Estado actual del pedido',
   })
-  @IsEnum(EstadoPedido)
   estado: EstadoPedido;
 
   @ApiProperty({
@@ -27,7 +23,5 @@ export class EstadoPedidoResponseDto {
     description:
       'Estados a los que el pedido puede pasar desde el estado actual',
   })
-  @IsArray()
-  @IsEnum(EstadoPedido, { each: true })
   transicionesPermitidas: EstadoPedido[];
 }

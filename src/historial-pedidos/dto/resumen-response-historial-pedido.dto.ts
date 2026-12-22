@@ -1,13 +1,4 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import {
-  IsDate,
-  IsEnum,
-  IsInt,
-  IsNumber,
-  IsPositive,
-  Min,
-} from 'class-validator';
 import { EstadoPedido } from '../../pedidos/enums/estado-pedido.enum';
 
 export class HistorialPedidoResumenResponseDto {
@@ -16,8 +7,6 @@ export class HistorialPedidoResumenResponseDto {
     minimum: 1,
     description: 'Identificador único del pedido',
   })
-  @IsInt({ message: 'El id debe ser un número entero' })
-  @IsPositive({ message: 'El id debe ser un número positivo' })
   id: number;
 
   @ApiProperty({
@@ -25,7 +14,6 @@ export class HistorialPedidoResumenResponseDto {
     example: EstadoPedido.PENDIENTE,
     description: 'Estado actual del pedido',
   })
-  @IsEnum(EstadoPedido)
   estado: EstadoPedido;
 
   @ApiProperty({
@@ -34,8 +22,6 @@ export class HistorialPedidoResumenResponseDto {
     format: 'date-time',
     description: 'Fecha y hora en que se creó el pedido',
   })
-  @Type(() => Date)
-  @IsDate()
   fechaCreacion: Date;
 
   @ApiProperty({
@@ -43,8 +29,6 @@ export class HistorialPedidoResumenResponseDto {
     minimum: 0,
     description: 'Cantidad total de productos del pedido',
   })
-  @IsInt({ message: 'El total de items debe ser un número entero' })
-  @Min(0, { message: 'El total de items no puede ser negativo' })
   totalItems: number;
 
   @ApiProperty({
@@ -52,7 +36,5 @@ export class HistorialPedidoResumenResponseDto {
     minimum: 0,
     description: 'Precio total del pedido',
   })
-  @IsNumber({}, { message: 'El total del precio debe ser un número' })
-  @Min(0, { message: 'El total del precio no puede ser negativo' })
   totalPrice: number;
 }
