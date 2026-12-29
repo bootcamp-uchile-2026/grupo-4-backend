@@ -536,13 +536,13 @@ docker login
 Construye la imagen desde la raíz del proyecto, utilizando una etiqueta de versión:
 
 ```bash
-docker build -t tu-usuario/lasobremesa:2.0.0 .
+docker build -t tu-usuario/lasobremesa:2.0.1 .
 ```
 
 Publica la imagen:
 
 ```bash
-docker push tu-usuario/lasobremesa:2.0.0
+docker push tu-usuario/lasobremesa:2.0.1
 ```
 
 Antes de publicar o desplegar, verifica que la imagen se haya construido desde el commit definitivo y que la etiqueta coincida con `package.json` y el tag de Git.
@@ -550,7 +550,7 @@ Antes de publicar o desplegar, verifica que la imagen se haya construido desde e
 Configura en `.env` la imagen que deseas desplegar:
 
 ```dotenv
-DOCKER_IMAGE=tu-usuario/lasobremesa:2.0.0
+DOCKER_IMAGE=tu-usuario/lasobremesa:2.0.1
 ```
 
 Si el repositorio de Docker Hub es privado, el servidor de producción deberá contar con la autenticación correspondiente.
@@ -577,6 +577,8 @@ docker compose -f compose.prod.yaml up -d
 
 #### Servidor EC2 con certificado existente
 
+En el despliegue HTTPS directo deja `TRUSTED_PROXY_IP` vacío. Si Nginx termina HTTPS, asigna a esa variable únicamente la IPv4 fija del proxy en la red privada de la API. Nginx debe sobrescribir `X-Forwarded-For` con `$remote_addr`. Así el límite de peticiones se aplica por cliente. En ese modo la API debe quedar sin puertos públicos.
+
 Usa Docker Compose 2.24.4 o superior para admitir `!override`. Mantén el mismo directorio y nombre de proyecto para usar los volúmenes actuales. Copia los dos archivos Compose, `acme/server.mjs` y los dos archivos ejecutables de `scripts/`. El archivo privado del servidor debe incluir `DOMAIN`, la imagen y las variables SMTP si se quiere habilitar el correo. El puerto HTTPS se fija en 443 y sustituye al puerto HTTP local.
 
 Antes del primer cambio al usuario `node`, confirma que la imagen está disponible y que el certificado de `DOMAIN` ya existe en el volumen. El script prepara las imágenes existentes y permite al grupo de la API leer la clave y la cadena del dominio. La aplicación monta los certificados en solo lectura.
@@ -595,6 +597,16 @@ docker compose -f compose.prod.yaml -f compose.https.yaml ps
 docker compose -f compose.prod.yaml -f compose.https.yaml exec api id
 docker compose -f compose.prod.yaml -f compose.https.yaml exec acme id
 ```
+
+#### API y Web compartiendo EC2
+
+El modo con proxy agrega `-f compose.proxy.yaml` después de los dos archivos anteriores. Usa siempre los tres archivos mientras esté activo. La API conserva su dominio y las rutas existentes. La Web usa el mismo dominio con el prefijo `www.`. Define `FRONT_IMAGE` con la referencia completa de una imagen de Nginx que contenga el sitio compilado en `/usr/share/nginx/html`. Para la entrega utiliza la imagen de GHCR identificada con `entrega-final`. La URL base de la API se incorpora al compilar el sitio, sin barra final.
+
+El servicio ACME mantiene el puerto 80. Certbot necesita certificados separados con los nombres `DOMAIN` y `www.DOMAIN`. Ejecuta `sh scripts/exportar-tls.sh "$DOMAIN"` con el dominio real de la API antes de iniciar el proxy. Solo Nginx monta las copias de los dos certificados y sus claves en modo de lectura. El temporizador usa la marca local `.proxy-activo` para recargar Nginx después de renovar. Retira la marca al volver a HTTPS directo.
+
+El proxy publica 443 y usa la dirección fija `172.30.244.2` en la red de la API. Confirma que la subred `172.30.244.0/28` esté libre. La Web se ejecuta sin privilegios en una red aislada y escucha en 8080 con la configuración de este repositorio. El proxy conserva las rutas de Swagger e imágenes. Permite hasta 8 MiB por petición y la API valida cada archivo. Compose agrega el origen HTTPS de la Web a CORS.
+
+Para validar la configuración en WSL ejecuta `bash scripts/probar-proxy.sh` con Docker, OpenSSL y la variable `FRONT_IMAGE` definida. La prueba usa una red temporal, certificados de prueba y un servicio simulado en lugar de NestJS. Comprueba el sitio real y las cabeceras del proxy. No usa MySQL ni requiere credenciales de producción.
 
 ### 8.3. Migraciones en producción
 
