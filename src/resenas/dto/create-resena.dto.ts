@@ -12,6 +12,8 @@ import {
 
 export class CreateResenaDto {
   @ApiProperty({
+    minimum: 1,
+    maximum: 4294967295,
     example: 2,
     description: 'Id del producto asociado a la reseña',
   })
@@ -21,6 +23,8 @@ export class CreateResenaDto {
   productoId: number;
 
   @ApiProperty({
+    pattern: '\\S',
+    maxLength: 180,
     example: 'El mejor producto de la vida',
     description: 'Título de la reseña',
   })
@@ -33,6 +37,7 @@ export class CreateResenaDto {
   titulo: string;
 
   @ApiPropertyOptional({
+    pattern: '\\S',
     type: String,
     nullable: true,
     example: 'Buena textura y sabor natural.',

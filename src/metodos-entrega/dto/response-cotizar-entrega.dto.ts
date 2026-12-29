@@ -56,6 +56,7 @@ export class MetodoEntregaCotizadoDto {
   disponible: boolean;
 
   @ApiProperty({
+    type: String,
     example: null,
     nullable: true,
     description:
@@ -66,7 +67,7 @@ export class MetodoEntregaCotizadoDto {
 
 export class CotizacionEntregaResponseDto {
   @ApiProperty({
-    example: 36970,
+    example: 11980,
     minimum: 0,
     description: 'Subtotal de los productos cotizados',
   })

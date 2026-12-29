@@ -11,10 +11,11 @@ export class PagoCheckoutResponseDto {
   @ApiProperty({ example: 'APROBADO' })
   estado: string;
 
-  @ApiProperty({ example: 36970, description: 'Monto cobrado' })
+  @ApiProperty({ example: 11980, description: 'Monto cobrado' })
   monto: number;
 
   @ApiProperty({
+    type: String,
     example: 'SIM-1A2B3C4D5E6F',
     nullable: true,
     description: 'Referencia de la autorización en la pasarela',
@@ -40,21 +41,33 @@ export class ResumenCheckoutResponseDto {
   @ApiProperty({ type: () => [CartItemResponseDto] })
   items: CartItemResponseDto[];
 
-  @ApiProperty({ example: 3, description: 'Unidades totales' })
+  @ApiProperty({ example: 2, description: 'Unidades totales' })
   totalItems: number;
 
-  @ApiProperty({ example: 32980, description: 'Subtotal de los productos' })
+  @ApiProperty({ example: 11980, description: 'Subtotal de los productos' })
   subtotal: number;
 
   @ApiProperty({
     type: () => MetodoEntregaCotizadoDto,
+    example: {
+      id: 1,
+      nombre: 'Despacho estándar',
+      tipo: 'DOMICILIO',
+      costo: 0,
+      gratis: true,
+      diasEstimadosMin: 3,
+      diasEstimadosMax: 5,
+      disponible: true,
+      motivoNoDisponible: null,
+    },
     nullable: true,
     description: 'Evaluación del método de entrega indicado',
   })
   metodoEntrega: MetodoEntregaCotizadoDto | null;
 
   @ApiProperty({
-    example: 3990,
+    type: Number,
+    example: 0,
     nullable: true,
     description: 'Costo de envío (null si aún no se elige método)',
   })
@@ -67,7 +80,8 @@ export class ResumenCheckoutResponseDto {
   descuentoDespacho: number;
 
   @ApiProperty({
-    example: 36970,
+    type: Number,
+    example: 11980,
     nullable: true,
     description: 'Total a pagar (null si aún no se elige método)',
   })
@@ -75,9 +89,7 @@ export class ResumenCheckoutResponseDto {
 
   @ApiProperty({
     type: [String],
-    example: [
-      '"Mermelada de frutilla": stock insuficiente (disponible 1, solicitado 3).',
-    ],
+    example: [],
     description: 'Motivos que impedirían confirmar la compra',
   })
   problemas: string[];

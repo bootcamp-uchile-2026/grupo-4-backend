@@ -14,6 +14,7 @@ export class DatosFacturacionResponseDto {
   rut: string;
 
   @ApiProperty({
+    type: String,
     example: 'Venta al por menor de alimentos',
     nullable: true,
   })

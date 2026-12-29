@@ -4,7 +4,7 @@ import { EstadoPedido } from '../../pedidos/enums/estado-pedido.enum'; // ajusta
 export class HistorialEstadoResponseDto {
   @ApiProperty({
     enum: EstadoPedido,
-    example: EstadoPedido.PENDIENTE,
+    example: EstadoPedido.CONFIRMADO,
     nullable: true,
     description: 'Estado anterior (null en el registro de creación del pedido)',
   })
@@ -18,6 +18,7 @@ export class HistorialEstadoResponseDto {
   estadoNuevo: EstadoPedido;
 
   @ApiProperty({
+    type: Number,
     example: 3,
     minimum: 1,
     nullable: true,
@@ -26,6 +27,7 @@ export class HistorialEstadoResponseDto {
   usuarioId: number | null;
 
   @ApiProperty({
+    type: String,
     example: 'Pedido recibido en bodega',
     nullable: true,
     description: 'Comentario del cambio, si lo hubo',

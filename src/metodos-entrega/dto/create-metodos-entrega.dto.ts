@@ -111,7 +111,9 @@ export class CreateMetodosEntregaDto {
 
   @ApiPropertyOptional({
     example: ['Providencia', 'Las Condes', 'Ñuñoa'],
-    type: [String],
+    type: 'array',
+    minItems: 1,
+    items: { type: 'string', minLength: 1, maxLength: 100 },
     description: 'Comunas con cobertura. Si se omite, cubre todo el país.',
   })
   @IsOptional({ message: 'comunasCobertura es opcional' })

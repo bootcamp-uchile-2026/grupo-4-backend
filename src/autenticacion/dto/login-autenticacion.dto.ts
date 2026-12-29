@@ -11,6 +11,7 @@ export class LoginAutenticacionDto {
   email: string;
 
   @ApiProperty({
+    pattern: '\\S',
     example: 'MiPassword123!',
     description: 'Contraseña del usuario',
     writeOnly: true,

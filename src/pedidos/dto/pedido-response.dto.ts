@@ -24,21 +24,21 @@ export class PedidoResponseDto {
   items: PedidoItemResponseDto[];
 
   @ApiProperty({
-    example: 3,
+    example: 2,
     minimum: 0,
     description: 'Cantidad total de productos incluidos en el pedido',
   })
   totalItems: number;
 
   @ApiProperty({
-    example: 32980,
+    example: 11980,
     minimum: 0,
     description: 'Subtotal de los productos (sin envío)',
   })
   subtotal: number;
 
   @ApiProperty({
-    example: 3990,
+    example: 0,
     minimum: 0,
     description: 'Costo de envío cobrado',
   })
@@ -51,7 +51,7 @@ export class PedidoResponseDto {
   descuentoDespacho: number;
 
   @ApiProperty({
-    example: 36970,
+    example: 11980,
     minimum: 0,
     description: 'Precio total del pedido (productos + envío)',
   })
@@ -65,6 +65,7 @@ export class PedidoResponseDto {
   direccionId: number;
 
   @ApiProperty({
+    type: Number,
     example: 1,
     nullable: true,
     description: 'Método de entrega elegido',
@@ -73,7 +74,7 @@ export class PedidoResponseDto {
 
   @ApiProperty({
     enum: EstadoPedido,
-    example: EstadoPedido.PENDIENTE,
+    example: EstadoPedido.CONFIRMADO,
     description: 'Estado actual del pedido',
   })
   estado: EstadoPedido;

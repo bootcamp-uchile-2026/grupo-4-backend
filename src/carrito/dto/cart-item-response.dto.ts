@@ -9,13 +9,13 @@ export class CartItemResponseDto {
   itemId: number;
 
   @ApiProperty({
-    example: 'Vino Los Portales',
+    example: 'Mermelada de frutilla',
     description: 'Nombre del producto',
   })
   itemName: string;
 
   @ApiProperty({
-    example: 19990,
+    example: 5990,
     minimum: 0,
     description: 'Precio unitario del producto',
   })
@@ -29,7 +29,7 @@ export class CartItemResponseDto {
   cantidad: number;
 
   @ApiProperty({
-    example: 39980,
+    example: 11980,
     minimum: 0,
     description: 'Subtotal correspondiente al producto',
   })

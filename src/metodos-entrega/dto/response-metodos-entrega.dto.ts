@@ -17,6 +17,7 @@ export class MetodoEntregaResponseDto {
   nombre: string;
 
   @ApiProperty({
+    type: String,
     example: 'Entrega en cadena de frío',
     nullable: true,
     description: 'Descripción',
@@ -38,6 +39,7 @@ export class MetodoEntregaResponseDto {
   costo: number;
 
   @ApiProperty({
+    type: Number,
     example: 50000,
     nullable: true,
     description: 'Subtotal desde el cual el envío es gratis',

@@ -11,7 +11,7 @@ export class HistorialPedidoResumenResponseDto {
 
   @ApiProperty({
     enum: EstadoPedido,
-    example: EstadoPedido.PENDIENTE,
+    example: EstadoPedido.CONFIRMADO,
     description: 'Estado actual del pedido',
   })
   estado: EstadoPedido;
@@ -25,14 +25,14 @@ export class HistorialPedidoResumenResponseDto {
   fechaCreacion: Date;
 
   @ApiProperty({
-    example: 3,
+    example: 2,
     minimum: 0,
     description: 'Cantidad total de productos del pedido',
   })
   totalItems: number;
 
   @ApiProperty({
-    example: 36970,
+    example: 11980,
     minimum: 0,
     description: 'Precio total del pedido',
   })

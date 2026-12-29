@@ -15,6 +15,7 @@ export class DespachoResponseDto {
   pedidoId: number;
 
   @ApiProperty({
+    type: Number,
     example: 1,
     nullable: true,
     description: 'ID de la zona de despacho',
@@ -29,6 +30,7 @@ export class DespachoResponseDto {
   estado: EstadoDespacho;
 
   @ApiProperty({
+    type: String,
     example: 'LS-000012-A1B2C3',
     nullable: true,
     description: 'Código para seguir el despacho',
@@ -36,6 +38,7 @@ export class DespachoResponseDto {
   codigoSeguimiento: string | null;
 
   @ApiProperty({
+    type: String,
     example: '2026-12-22',
     nullable: true,
     description: 'Fecha estimada de entrega (YYYY-MM-DD)',
