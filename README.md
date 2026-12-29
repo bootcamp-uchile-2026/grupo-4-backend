@@ -536,13 +536,13 @@ docker login
 Construye la imagen desde la raíz del proyecto, utilizando una etiqueta de versión:
 
 ```bash
-docker build -t tu-usuario/lasobremesa:2.0.1 .
+docker build -t tu-usuario/lasobremesa:2.0.2 .
 ```
 
 Publica la imagen:
 
 ```bash
-docker push tu-usuario/lasobremesa:2.0.1
+docker push tu-usuario/lasobremesa:2.0.2
 ```
 
 Antes de publicar o desplegar, verifica que la imagen se haya construido desde el commit definitivo y que la etiqueta coincida con `package.json` y el tag de Git.
@@ -550,7 +550,7 @@ Antes de publicar o desplegar, verifica que la imagen se haya construido desde e
 Configura en `.env` la imagen que deseas desplegar:
 
 ```dotenv
-DOCKER_IMAGE=tu-usuario/lasobremesa:2.0.1
+DOCKER_IMAGE=tu-usuario/lasobremesa:2.0.2
 ```
 
 Si el repositorio de Docker Hub es privado, el servidor de producción deberá contar con la autenticación correspondiente.
