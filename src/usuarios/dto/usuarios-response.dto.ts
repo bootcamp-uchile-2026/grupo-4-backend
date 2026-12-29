@@ -47,9 +47,8 @@ export class UsuarioResponseDto {
 
   @ApiProperty({
     type: String,
-    pattern: '^\\+56[29]\\d{8}$',
     nullable: true,
-    example: '+56912345678',
+    example: '+56987654321',
     description: 'Número de teléfono del usuario',
   })
   telefono: string | null;

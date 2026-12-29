@@ -1,10 +1,10 @@
+import { TelefonoChileno } from '../../common/utils/telefono.util';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsNotEmpty,
   IsOptional,
-  IsPhoneNumber,
   IsString,
   MaxLength,
 } from 'class-validator';
@@ -120,18 +120,7 @@ export class CreateDireccionDto {
   nombreReceptor?: string | null;
 
   @IsOptional()
-  @ApiPropertyOptional({
-    nullable: true,
-    type: String,
-    example: '+56987654321',
-    description: 'Teléfono de contacto para la entrega',
-    maxLength: 20,
-  })
-  @Transform(opcional)
-  @IsPhoneNumber('CL', {
-    message: 'telefono debe ser un número chileno válido',
-  })
-  @MaxLength(20, { message: 'telefono no puede superar los 20 caracteres' })
+  @TelefonoChileno(true)
   telefono?: string | null;
 
   @ApiPropertyOptional({
