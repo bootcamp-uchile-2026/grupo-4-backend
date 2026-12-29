@@ -17,3 +17,6 @@ uploads
 *.key
 *.patch
 logs
+nginx
+scripts
+.proxy-activo

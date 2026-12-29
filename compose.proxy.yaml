@@ -1,0 +1,67 @@
+# Añadir después de compose.prod.yaml y compose.https.yaml.
+services:
+  api:
+    ports: !override []
+    environment:
+      TLS_DOMAIN: ""
+      TRUSTED_PROXY_IP: "172.30.244.2"
+      CORS_ORIGINS: "${CORS_ORIGINS:?Define CORS_ORIGINS},https://www.${DOMAIN:?Define DOMAIN}"
+    volumes: !override
+      - imagenes_prod:/app/uploads
+      - logs_prod:/app/logs
+    networks: [default, enlace_api]
+
+  web:
+    image: "${FRONT_IMAGE:?Define FRONT_IMAGE}"
+    user: "1000:1000"
+    entrypoint: ["nginx", "-c", "/etc/nginx/sitio.conf", "-g", "daemon off;"]
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 96m
+    volumes:
+      - ./nginx/sitio.conf:/etc/nginx/sitio.conf:ro
+    networks: [enlace_web]
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }
+
+  proxy:
+    image: nginx:stable-alpine
+    user: "1000:1000"
+    environment:
+      DOMAIN: "${DOMAIN:?Define DOMAIN}"
+    entrypoint: ["/bin/sh", "/cfg/iniciar.sh"]
+    ports: ["443:8443"]
+    read_only: true
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 96m
+    volumes:
+      - ./nginx:/cfg:ro
+      - tls_proxy:/tls:ro
+    networks:
+      enlace_api:
+        ipv4_address: 172.30.244.2
+      enlace_web: {}
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }
+
+  certbot:
+    volumes:
+      - tls_proxy:/tls
+
+networks:
+  enlace_api:
+    ipam:
+      config:
+        - subnet: 172.30.244.0/28
+  enlace_web:
+    internal: true
+volumes:
+  tls_proxy:

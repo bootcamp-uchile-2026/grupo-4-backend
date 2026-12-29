@@ -27,6 +27,7 @@ services:
       options: { max-size: "10m", max-file: "3" }
     environment:
       NODE_ENV: production
+      TRUSTED_PROXY_IP: "${TRUSTED_PROXY_IP:-}"
       PORT: 3000
       DB_HOST: db
       DB_PORT: 3306

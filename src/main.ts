@@ -1,4 +1,6 @@
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { isIPv4 } from 'node:net';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
@@ -15,8 +17,13 @@ async function bootstrap() {
   ) as { version: string };
   const tlsDomain = process.env.TLS_DOMAIN;
 
+  const proxy = process.env.TRUSTED_PROXY_IP?.trim();
+  if (proxy && !isIPv4(proxy)) {
+    throw new Error('TRUSTED_PROXY_IP debe ser la IPv4 interna de Nginx.');
+  }
+
   const app = tlsDomain
-    ? await NestFactory.create(AppModule, {
+    ? await NestFactory.create<NestExpressApplication>(AppModule, {
         bufferLogs: true,
         httpsOptions: {
           key: readFileSync(
@@ -27,7 +34,11 @@ async function bootstrap() {
           ),
         },
       })
-    : await NestFactory.create(AppModule, { bufferLogs: true });
+    : await NestFactory.create<NestExpressApplication>(AppModule, {
+        bufferLogs: true,
+      });
+  // Nginx reemplaza X-Forwarded-For con la IP del cliente.
+  if (proxy) app.set('trust proxy', proxy);
   app.useLogger(app.get(Logger));
   app.use(new RequestIdMiddleware().use);
   // Cabeceras HTTP de seguridad
