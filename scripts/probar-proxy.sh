@@ -9,6 +9,8 @@ dc=(docker compose --env-file /dev/null -p "validacion$$" -f compose.prod.yaml -
 "${dc[@]}" config --format json | python3 -c '
 import sys,json
 s=json.load(sys.stdin)["services"]
+assert s["api"]["networks"]["enlace_api"]["ipv4_address"]=="172.30.244.3"
+assert s["proxy"]["networks"]["enlace_api"]["ipv4_address"]=="172.30.244.2"
 assert not s["api"].get("ports") and not s["web"].get("ports")
 assert s["api"]["environment"]["TRUSTED_PROXY_IP"]==s["proxy"]["networks"]["enlace_api"]["ipv4_address"]
 assert not s["api"]["environment"].get("TLS_DOMAIN")
@@ -29,11 +31,11 @@ cp "$tmp/api.crt" "$tmp/web.crt"
 cp "$tmp/api.key" "$tmp/web.key"
 # Solo son claves desechables, el directorio temporal del host es privado.
 chmod 644 "$tmp/"*
-docker network create "$red" >/dev/null
+docker network create --subnet 172.30.244.0/28 "$red" >/dev/null
 base=(docker run -d --network "$red" --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:mode=1777,size=32m)
-"${base[@]}" --user 1000:1000 --network-alias web --name "$red-web" -v "$PWD/nginx/sitio.conf:/etc/nginx/sitio.conf:ro" --entrypoint nginx "$FRONT_IMAGE" -c /etc/nginx/sitio.conf -g 'daemon off;' >/dev/null
-"${base[@]}" --user node --network-alias api --name "$red-api" node:24-alpine node -e 'require("http").createServer((r,s)=>s.end([r.url,r.headers["x-forwarded-proto"],r.headers["x-forwarded-for"]].join(" "))).listen(3000)' >/dev/null
-"${base[@]}" --user "$(id -u):$(id -g)" --name "$red-proxy" -p 127.0.0.1::8443 -e DOMAIN -v "$PWD/nginx:/cfg:ro" -v "$tmp:/tls:ro" --entrypoint /bin/sh nginx:stable-alpine /cfg/iniciar.sh >/dev/null
+"${base[@]}" --user 1000:1000 --ip 172.30.244.4 --network-alias web --name "$red-web" -v "$PWD/nginx/sitio.conf:/etc/nginx/sitio.conf:ro" --entrypoint nginx "$FRONT_IMAGE" -c /etc/nginx/sitio.conf -g 'daemon off;' >/dev/null
+"${base[@]}" --user node --ip 172.30.244.3 --network-alias api --name "$red-api" node:24-alpine node -e 'require("http").createServer((r,s)=>s.end([r.url,r.headers["x-forwarded-proto"],r.headers["x-forwarded-for"]].join(" "))).listen(3000)' >/dev/null
+"${base[@]}" --user "$(id -u):$(id -g)" --ip 172.30.244.2 --name "$red-proxy" -p 127.0.0.1::8443 -e DOMAIN -v "$PWD/nginx:/cfg:ro" -v "$tmp:/tls:ro" --entrypoint /bin/sh nginx:stable-alpine /cfg/iniciar.sh >/dev/null
 trap 'for c in proxy web api; do docker logs --tail 10 "$red-$c" || true; done' ERR
 puerto=$(docker port "$red-proxy" 8443/tcp | head -1 | cut -d: -f2)
 test -n "$puerto"
