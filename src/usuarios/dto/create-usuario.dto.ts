@@ -1,3 +1,4 @@
+import { TelefonoChileno } from '../../common/utils/telefono.util';
 import { Transform } from 'class-transformer';
 import {
   normalizarRut,
@@ -59,18 +60,7 @@ export class CreateUsuarioDto {
   })
   email: string;
 
-  @ApiProperty({
-    type: String,
-    pattern: '^\\+56[29]\\d{8}$',
-    example: '+56912345678',
-    description: 'Teléfono +562 o +569 seguido de ocho dígitos',
-  })
-  @IsString({ message: 'telefono debe ser un texto' })
-  @IsNotEmpty({ message: 'telefono no puede estar vacío' })
-  @Matches(/^\+56[29]\d{8}$/, {
-    message:
-      'telefono debe tener un formato válido de teléfono chileno (+569XXXXXXXX o +562XXXXXXXX)',
-  })
+  @TelefonoChileno()
   telefono: string;
 
   @ApiProperty({

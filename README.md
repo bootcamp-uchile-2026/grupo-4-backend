@@ -296,7 +296,7 @@ La modificación del rol de un usuario está restringida a usuarios autenticados
 
 ### 6.3. Registro y perfil
 
-`POST /registro` requiere `nombre`, `apellido`, `email`, `telefono`, `rut`, `fechaNacimiento`, `password` y `confirmarPassword`. Se admiten teléfonos con prefijo `+562` o `+569` seguido de ocho dígitos. El RUT se valida mediante módulo 11 y se guarda sin puntos, con guion y dígito verificador en mayúscula. La fecha debe tener formato `AAAA-MM-DD` y no puede ser futura.
+`POST /registro` requiere `nombre`, `apellido`, `email`, `telefono`, `rut`, `fechaNacimiento`, `password` y `confirmarPassword`. En registro, perfil, proveedores y direcciones se aceptan nueve dígitos que comiencen entre 2 y 9, con o sin `+56`. Se permiten espacios, guiones y paréntesis en el código de área (máximo 20 caracteres). Por ejemplo, `9 8765 4321` y `(32) 223 4567` se guardan como `+56987654321` y `+56322234567`. El teléfono de entrega sigue siendo opcional. El RUT se valida mediante módulo 11 y se guarda sin puntos, con guion y dígito verificador en mayúscula. La fecha debe tener formato `AAAA-MM-DD` y no puede ser futura.
 
 Inicia sesión con `POST /autenticacion/login` y envía el token en `Authorization: Bearer <token>`. Su duración configurada es de dos horas. Para consultar o editar el perfil utiliza `GET /usuarios/me` o `PATCH /usuarios/me`. La actualización admite campos parciales. Para cambiar la contraseña, envía juntos `passwordActual` y `password`. Si la contraseña actual falta o es incorrecta, la API responde 400 sin guardar cambios. La administración de usuarios por ID requiere el rol ADMIN.
 
@@ -536,13 +536,13 @@ docker login
 Construye la imagen desde la raíz del proyecto, utilizando una etiqueta de versión:
 
 ```bash
-docker build -t tu-usuario/lasobremesa:2.0.2 .
+docker build -t tu-usuario/lasobremesa:2.0.3 .
 ```
 
 Publica la imagen:
 
 ```bash
-docker push tu-usuario/lasobremesa:2.0.2
+docker push tu-usuario/lasobremesa:2.0.3
 ```
 
 Antes de publicar o desplegar, verifica que la imagen se haya construido desde el commit definitivo y que la etiqueta coincida con `package.json` y el tag de Git.
@@ -550,7 +550,7 @@ Antes de publicar o desplegar, verifica que la imagen se haya construido desde e
 Configura en `.env` la imagen que deseas desplegar:
 
 ```dotenv
-DOCKER_IMAGE=tu-usuario/lasobremesa:2.0.2
+DOCKER_IMAGE=tu-usuario/lasobremesa:2.0.3
 ```
 
 Si el repositorio de Docker Hub es privado, el servidor de producción deberá contar con la autenticación correspondiente.

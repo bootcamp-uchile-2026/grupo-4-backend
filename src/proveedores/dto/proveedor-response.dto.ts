@@ -14,7 +14,7 @@ export class ProveedorResponseDto {
   @ApiProperty({ example: 'contacto@mermeladasdelvalle.cl' })
   email: string;
 
-  @ApiProperty({ example: '+56912345678' })
+  @ApiProperty({ example: '+56987654321' })
   telefono: string;
 
   @ApiProperty({ type: String, nullable: true, example: 'Valle del Maipo' })
