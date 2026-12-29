@@ -9,7 +9,10 @@ services:
     volumes: !override
       - imagenes_prod:/app/uploads
       - logs_prod:/app/logs
-    networks: [default, enlace_api]
+    networks:
+      default: {}
+      enlace_api:
+        ipv4_address: 172.30.244.3
 
   web:
     image: "${FRONT_IMAGE:?Define FRONT_IMAGE}"
