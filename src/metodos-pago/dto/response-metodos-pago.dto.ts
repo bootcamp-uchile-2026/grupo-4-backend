@@ -10,6 +10,7 @@ export class MetodoPagoResponseDto {
   id: number;
 
   @ApiProperty({
+    type: String,
     example: 'Tarjeta personal',
     nullable: true,
     description: 'Nombre de la tarjeta',
@@ -44,6 +45,7 @@ export class MetodoPagoResponseDto {
   anioExpiracion: number;
 
   @ApiProperty({
+    type: String,
     example: 'MARIA GONZALEZ',
     nullable: true,
     description: 'Titular de la tarjeta',

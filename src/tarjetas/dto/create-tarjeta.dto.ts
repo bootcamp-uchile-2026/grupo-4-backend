@@ -6,6 +6,7 @@ export class CreateTarjetaDto {
   @ApiProperty({
     description:
       'Número de tarjeta de pago. Se valida y se descarta: nunca se almacena. En la pasarela simulada, las tarjetas terminadas en 0002 son rechazadas al pagar.',
+    pattern: '^[\\s-]*(?:\\d[\\s-]*){13,19}$',
     example: '4242424242424242',
   })
   @Transform(({ value }: { value: unknown }) =>
@@ -19,7 +20,8 @@ export class CreateTarjetaDto {
 
   @ApiProperty({
     description: 'Fecha de vencimiento en formato MM/AA',
-    example: '12/30',
+    pattern: '^(0[1-9]|1[0-2])/\\d{2}$',
+    example: '12/35',
   })
   @IsString()
   @Matches(/^(0[1-9]|1[0-2])\/\d{2}$/, {
@@ -30,6 +32,8 @@ export class CreateTarjetaDto {
   @ApiProperty({
     description:
       'Código de seguridad de la tarjeta. Se valida y se descarta: nunca se almacena.',
+    pattern: '^\\d{3,4}$',
+    writeOnly: true,
     example: '123',
   })
   @IsString()

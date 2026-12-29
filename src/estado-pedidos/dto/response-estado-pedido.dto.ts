@@ -11,7 +11,7 @@ export class EstadoPedidoResponseDto {
 
   @ApiProperty({
     enum: EstadoPedido,
-    example: EstadoPedido.EN_PREPARACION,
+    example: EstadoPedido.CONFIRMADO,
     description: 'Estado actual del pedido',
   })
   estado: EstadoPedido;

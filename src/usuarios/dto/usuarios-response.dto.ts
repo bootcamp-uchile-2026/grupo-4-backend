@@ -5,7 +5,7 @@ export class UsuarioResponseDto {
   @ApiProperty({
     type: Number,
     nullable: true,
-    example: 1,
+    example: null,
     description: 'ID del productor gestionado por esta cuenta, si existe.',
   })
   proveedorId: number | null;

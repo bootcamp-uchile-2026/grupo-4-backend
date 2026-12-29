@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class ConfirmacionCompraResponseDto {
   @ApiProperty({
-    example: 12345,
+    example: 1,
     description: 'Número del pedido confirmado',
   })
   numeroPedido: number;
@@ -39,7 +39,8 @@ export class ConfirmacionCompraResponseDto {
   direccion: string;
 
   @ApiProperty({
-    example: 'LS-000012-A1B2C3',
+    type: String,
+    example: 'LS-000001-A1B2C3',
     nullable: true,
     description: 'Código para seguir el despacho (null en retiro en tienda)',
   })

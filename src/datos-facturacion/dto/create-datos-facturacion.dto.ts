@@ -26,6 +26,7 @@ export class CreateDatosFacturacionDto {
   pedidoId: number;
 
   @ApiProperty({
+    pattern: '\\S',
     example: 'Juan Pérez',
     maxLength: 180,
     description: 'Nombre completo o razón social para la facturación',
@@ -60,6 +61,7 @@ export class CreateDatosFacturacionDto {
   giro?: string;
 
   @ApiProperty({
+    pattern: '\\S',
     example: 'Av. Providencia 1234, Santiago',
     maxLength: 255,
     description: 'Dirección de facturación',

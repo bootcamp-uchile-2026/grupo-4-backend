@@ -23,14 +23,14 @@ export class CartResponseDto {
   items: CartItemResponseDto[];
 
   @ApiProperty({
-    example: 4,
+    example: 2,
     minimum: 0,
     description: 'Cantidad total de productos en el carrito',
   })
   totalItems: number;
 
   @ApiProperty({
-    example: 82990,
+    example: 11980,
     minimum: 0,
     description: 'Precio total de los productos del carrito',
   })

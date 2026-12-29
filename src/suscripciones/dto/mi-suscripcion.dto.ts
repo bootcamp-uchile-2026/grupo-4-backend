@@ -37,7 +37,9 @@ export class ContratarDto {
   @IsIn(['picnic', 'casa'], { message: 'El estilo debe ser picnic o casa.' })
   estiloKit: string;
   @ApiProperty({
-    type: [String],
+    type: 'array',
+    uniqueItems: true,
+    items: { type: 'string', maxLength: 100, pattern: '\\S' },
     maxItems: 3,
     example: ['Manta'],
     description: 'Nombres de los regalos elegidos para el kit.',
@@ -55,7 +57,9 @@ export class ContratarDto {
   @MaxLength(100, { each: true })
   regalos: string[];
   @ApiProperty({
-    type: [Number],
+    type: 'array',
+    uniqueItems: true,
+    items: { type: 'integer', minimum: 1, maximum: 31 },
     minItems: 1,
     maxItems: 2,
     example: [10],
@@ -80,6 +84,7 @@ export class EditarSuscripcionDto extends PartialType(ContratarDto, {
   estado?: string;
   @ApiPropertyOptional({
     format: 'date',
+    pattern: '^\\d{4}-\\d{2}-\\d{2}$',
     description: 'Primer día de reactivación en Chile. Se requiere al pausar.',
   })
   @ValidateIf((_, v: unknown) => v !== undefined)

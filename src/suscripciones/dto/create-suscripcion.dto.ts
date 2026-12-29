@@ -75,6 +75,7 @@ export class CreateSuscripcionDto {
 
   @ApiProperty({
     type: String,
+    maxLength: 150,
     example: 'Caja Básica - Vinos',
     description: 'Nombre de la suscripción. Debe ser único.',
   })

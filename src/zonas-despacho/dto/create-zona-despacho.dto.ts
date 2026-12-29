@@ -27,7 +27,10 @@ export class CreateZonaDespachoDto {
   nombre: string;
 
   @ApiPropertyOptional({
-    type: [String],
+    type: 'array',
+    minItems: 1,
+    uniqueItems: true,
+    items: { type: 'string', minLength: 1, maxLength: 120 },
     example: ['Providencia', 'Las Condes', 'Ñuñoa'],
     description:
       'Comunas que cubre la zona. Una comuna solo puede pertenecer a una zona activa.',
