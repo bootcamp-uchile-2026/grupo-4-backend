@@ -25,7 +25,8 @@ if [[ -f .proxy-activo ]]; then
   dc exec -T proxy nginx -c /tmp/nginx.conf -s reload
   for intento in {1..15}; do
     if curl --noproxy '*' --resolve "$dominio:443:127.0.0.1" -fsS --max-time 4 "https://$dominio/categorias" -o /dev/null &&
-       curl --noproxy '*' --resolve "www.$dominio:443:127.0.0.1" -fsS --max-time 4 "https://www.$dominio/" -o /dev/null; then
+       curl --noproxy '*' --resolve "www.$dominio:443:127.0.0.1" -fsS --max-time 4 "https://www.$dominio/" -o /dev/null &&
+       curl --noproxy '*' --resolve "lasobremesa.$dominio:443:127.0.0.1" -fsS --max-time 4 "https://lasobremesa.$dominio/" -o /dev/null; then
       dc run --rm --no-deps -T --entrypoint sh certbot -ec 'rm -f /etc/letsencrypt/.recargar-api'
       exit 0
     fi

@@ -5,7 +5,7 @@ services:
     environment:
       TLS_DOMAIN: ""
       TRUSTED_PROXY_IP: "172.30.244.2"
-      CORS_ORIGINS: "${CORS_ORIGINS:?Define CORS_ORIGINS},https://www.${DOMAIN:?Define DOMAIN}"
+      CORS_ORIGINS: "${CORS_ORIGINS:?Define CORS_ORIGINS},https://www.${DOMAIN:?Define DOMAIN},https://lasobremesa.${DOMAIN:?Define DOMAIN}"
     volumes: !override
       - imagenes_prod:/app/uploads
       - logs_prod:/app/logs
