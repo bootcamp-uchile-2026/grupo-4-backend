@@ -5,12 +5,24 @@ import {
   Get,
   HttpCode,
   Param,
-  ParseUUIDPipe,
+  ParseIntPipe,
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
-import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { Roles } from '../autenticacion/decorators/roles.decorator';
+import { AuthGuard } from '../autenticacion/guards/auth.guard';
+import { RolesGuard } from '../autenticacion/guards/roles.guard';
+import { TODOS_LOS_ROLES } from '../common/decorators/actor.decorator';
+import { RolUsuario } from '../usuarios/enums/rol-usuario.enum';
 import { CreateTiempoEntregaDto } from './dto/create-tiempo-entrega.dto';
 import { TiempoEntregaQueryDto } from './dto/tiempo-entrega-query.dto';
 import { TiempoEntregaResponseDto } from './dto/tiempo-entrega-response.dto';
@@ -18,7 +30,12 @@ import { UpdateTiempoEntregaDto } from './dto/update-tiempo-entrega.dto';
 import { TiemposEntregaService } from './tiempos-entrega.service';
 
 @ApiTags('Tiempos de entrega')
+@ApiBearerAuth()
+@UseGuards(AuthGuard, RolesGuard)
+@Roles(RolUsuario.ADMIN)
 @Controller('tiempos-entrega')
+@ApiResponse({ status: 401, description: 'No autenticado.' })
+@ApiResponse({ status: 403, description: 'No tienes permisos.' })
 export class TiemposEntregaController {
   constructor(private readonly tiemposEntregaService: TiemposEntregaService) {}
 
@@ -41,10 +58,11 @@ export class TiemposEntregaController {
     status: 409,
     description: 'La zona ya tiene un tiempo de entrega.',
   })
+  @ApiResponse({ status: 404, description: 'La zona de despacho no existe.' })
   @Post()
   create(
     @Body() createTiempoEntregaDto: CreateTiempoEntregaDto,
-  ): TiempoEntregaResponseDto {
+  ): Promise<TiempoEntregaResponseDto> {
     return this.tiemposEntregaService.create(createTiempoEntregaDto);
   }
 
@@ -63,8 +81,11 @@ export class TiemposEntregaController {
     status: 400,
     description: 'Los parámetros de búsqueda no son válidos.',
   })
+  @Roles(...TODOS_LOS_ROLES)
   @Get()
-  findAll(@Query() query: TiempoEntregaQueryDto): TiempoEntregaResponseDto[] {
+  findAll(
+    @Query() query: TiempoEntregaQueryDto,
+  ): Promise<TiempoEntregaResponseDto[]> {
     return this.tiemposEntregaService.findAll(query);
   }
 
@@ -74,8 +95,8 @@ export class TiemposEntregaController {
   })
   @ApiParam({
     name: 'id',
-    type: String,
-    example: '3f2b8c1e-9a4d-4e7b-8c5f-1d2e3a4b5c6d',
+    type: Number,
+    example: 1,
     description: 'Identificador único del tiempo de entrega',
   })
   @ApiResponse({
@@ -91,8 +112,11 @@ export class TiemposEntregaController {
     status: 404,
     description: 'Tiempo de entrega no encontrado.',
   })
+  @Roles(...TODOS_LOS_ROLES)
   @Get(':id')
-  findOne(@Param('id', ParseUUIDPipe) id: string): TiempoEntregaResponseDto {
+  findOne(
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<TiempoEntregaResponseDto> {
     return this.tiemposEntregaService.findOne(id);
   }
 
@@ -102,8 +126,8 @@ export class TiemposEntregaController {
   })
   @ApiParam({
     name: 'id',
-    type: String,
-    example: '3f2b8c1e-9a4d-4e7b-8c5f-1d2e3a4b5c6d',
+    type: Number,
+    example: 1,
     description: 'Identificador único del tiempo de entrega',
   })
   @ApiResponse({
@@ -126,9 +150,9 @@ export class TiemposEntregaController {
   })
   @Patch(':id')
   update(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', ParseIntPipe) id: number,
     @Body() updateTiempoEntregaDto: UpdateTiempoEntregaDto,
-  ): TiempoEntregaResponseDto {
+  ): Promise<TiempoEntregaResponseDto> {
     return this.tiemposEntregaService.update(id, updateTiempoEntregaDto);
   }
 
@@ -138,8 +162,8 @@ export class TiemposEntregaController {
   })
   @ApiParam({
     name: 'id',
-    type: String,
-    example: '3f2b8c1e-9a4d-4e7b-8c5f-1d2e3a4b5c6d',
+    type: Number,
+    example: 1,
     description: 'Identificador único del tiempo de entrega',
   })
   @ApiResponse({
@@ -156,7 +180,7 @@ export class TiemposEntregaController {
   })
   @HttpCode(204)
   @Delete(':id')
-  remove(@Param('id', ParseUUIDPipe) id: string): void {
-    this.tiemposEntregaService.remove(id);
+  remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
+    return this.tiemposEntregaService.remove(id);
   }
 }

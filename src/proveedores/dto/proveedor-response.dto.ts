@@ -14,8 +14,21 @@ export class ProveedorResponseDto {
   @ApiProperty({ example: 'contacto@mermeladasdelvalle.cl' })
   email: string;
 
-  @ApiProperty({ example: '+56912345678' })
+  @ApiProperty({ example: '+56987654321' })
   telefono: string;
+
+  @ApiProperty({ type: String, nullable: true, example: 'Valle del Maipo' })
+  origen: string | null;
+
+  @ApiProperty({ type: String, nullable: true, example: 'Paine' })
+  comuna: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'Región Metropolitana',
+  })
+  region: string | null;
 
   @ApiProperty({ type: () => ImagenResponseDto, isArray: true })
   imagenes: ImagenResponseDto[];

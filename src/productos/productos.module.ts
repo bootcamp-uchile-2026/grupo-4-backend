@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { AtributoSensorial, Acompanamiento } from './entities/ficha.entity';
 import { Producto } from './entities/producto.entity';
 import { Proveedor } from '../proveedores/entities/proveedor.entity';
 import { Imagen } from '../archivos/entities/imagen.entity';
@@ -11,7 +12,13 @@ import { AutenticacionModule } from '../autenticacion/autenticacion.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Producto, Proveedor, Imagen]),
+    TypeOrmModule.forFeature([
+      Producto,
+      Proveedor,
+      Imagen,
+      AtributoSensorial,
+      Acompanamiento,
+    ]),
     AutenticacionModule,
     ArchivosModule,
   ],

@@ -3,25 +3,45 @@ import {
   Get,
   Post,
   Body,
-  Patch,
   Param,
-  Delete,
   ParseIntPipe,
+  Query,
+  UseGuards,
 } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { Roles } from '../autenticacion/decorators/roles.decorator';
+import { AuthGuard } from '../autenticacion/guards/auth.guard';
+import { RolesGuard } from '../autenticacion/guards/roles.guard';
+import {
+  ActorActual,
+  TODOS_LOS_ROLES,
+} from 'src/common/decorators/actor.decorator';
+import type { Actor } from 'src/common/decorators/actor.decorator';
+import { RolUsuario } from '../usuarios/enums/rol-usuario.enum';
 import { PedidosService } from './pedidos.service';
-import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { PedidoResponseDto } from './dto/pedido-response.dto';
 import { CreatePedidoDto } from './dto/create-pedido.dto';
-import { UpdateEstadoPedidoDto } from './dto/update-estado-pedido.dto';
+import { PedidosQueryDto } from './dto/query-pedidos.dto';
 
 @ApiTags('Pedidos')
+@ApiBearerAuth()
+@UseGuards(AuthGuard, RolesGuard)
+@Roles(...TODOS_LOS_ROLES)
 @Controller('pedidos')
+@ApiResponse({ status: 401, description: 'No autenticado.' })
 export class PedidosController {
   constructor(private readonly pedidosService: PedidosService) {}
 
   @ApiOperation({
     summary: 'Obtener pedidos',
-    description: 'Obtiene una lista de pedidos.',
+    description:
+      'Un cliente obtiene sus propios pedidos; un ADMIN obtiene los de todos (opcionalmente filtrados por usuario o estado). Más recientes primero.',
   })
   @ApiResponse({
     status: 200,
@@ -29,14 +49,22 @@ export class PedidosController {
     type: PedidoResponseDto,
     isArray: true,
   })
+  @ApiResponse({
+    status: 400,
+    description: 'Los parámetros de búsqueda no son válidos.',
+  })
   @Get()
-  findAll(): PedidoResponseDto[] {
-    return [];
+  findAll(
+    @Query() query: PedidosQueryDto,
+    @ActorActual() actor: Actor,
+  ): Promise<PedidoResponseDto[]> {
+    return this.pedidosService.findAll(actor, query);
   }
 
   @ApiOperation({
     summary: 'Obtener pedido por ID',
-    description: 'Obtiene un pedido específico mediante su identificador.',
+    description:
+      'Obtiene un pedido mediante su identificador. Solo el dueño o un ADMIN.',
   })
   @ApiParam({
     name: 'id',
@@ -58,14 +86,17 @@ export class PedidosController {
     description: 'Pedido no encontrado.',
   })
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number): PedidoResponseDto {
-    return {} as PedidoResponseDto;
+  findOne(
+    @Param('id', ParseIntPipe) id: number,
+    @ActorActual() actor: Actor,
+  ): Promise<PedidoResponseDto> {
+    return this.pedidosService.findOne(id, actor);
   }
 
   @ApiOperation({
-    summary: 'Crear pedido',
+    summary: 'Crear pedido (manual)',
     description:
-      'Crea un nuevo pedido a partir de los productos seleccionados.',
+      'Solo ADMIN. Crea un pedido Pendiente para un usuario a partir de productos explícitos, sin carrito ni pago: valida disponibilidad y descuenta stock. Las compras de clientes se realizan con POST /checkout.',
   })
   @ApiResponse({
     status: 201,
@@ -76,43 +107,27 @@ export class PedidosController {
     status: 400,
     description: 'Los datos del pedido no son válidos.',
   })
+  @ApiResponse({ status: 403, description: 'Solo un ADMIN puede hacerlo.' })
   @ApiResponse({
     status: 404,
-    description: 'El usuario o alguno de los productos no existe.',
+    description:
+      'El usuario, la dirección, el método de entrega o algún producto no existe.',
   })
+  @ApiResponse({
+    status: 409,
+    description:
+      'Algún producto no está disponible o no tiene stock suficiente.',
+  })
+  @ApiResponse({
+    status: 422,
+    description: 'El método de entrega no sirve para estos productos o comuna.',
+  })
+  @Roles(RolUsuario.ADMIN)
   @Post()
-  create(@Body() createPedidoDto: CreatePedidoDto): PedidoResponseDto {
-    return {} as PedidoResponseDto;
-  }
-
-  @ApiOperation({
-    summary: 'Actualizar estado del pedido',
-    description: 'Actualiza el estado de un pedido existente.',
-  })
-  @ApiParam({
-    name: 'id',
-    type: Number,
-    example: 1,
-    description: 'Identificador único del pedido',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Estado del pedido actualizado correctamente.',
-    type: PedidoResponseDto,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'El ID o el estado proporcionado no son válidos.',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Pedido no encontrado.',
-  })
-  @Patch(':id/estado')
-  updateEstado(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() updateEstadoPedidoDto: UpdateEstadoPedidoDto,
-  ): PedidoResponseDto {
-    return {} as PedidoResponseDto;
+  create(
+    @Body() createPedidoDto: CreatePedidoDto,
+    @ActorActual() actor: Actor,
+  ): Promise<PedidoResponseDto> {
+    return this.pedidosService.create(createPedidoDto, actor);
   }
 }

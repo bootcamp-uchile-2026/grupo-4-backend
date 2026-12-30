@@ -3,20 +3,21 @@ import { IsEmail, IsNotEmpty, IsString, Matches } from 'class-validator';
 
 export class LoginAutenticacionDto {
   @ApiProperty({
+    format: 'email',
     example: 'juan@example.com',
     description: 'Correo electrónico del usuario',
   })
-  @IsEmail()
+  @IsEmail({}, { message: 'El correo electrónico no es válido.' })
   email: string;
 
   @ApiProperty({
+    pattern: '\\S',
     example: 'MiPassword123!',
     description: 'Contraseña del usuario',
-    minLength: 8,
-    maxLength: 72,
+    writeOnly: true,
   })
-  @IsString()
-  @IsNotEmpty()
+  @IsString({ message: 'La contraseña debe ser texto.' })
+  @IsNotEmpty({ message: 'La contraseña es obligatoria.' })
   @Matches(/\S/, {
     message: 'La contraseña no puede estar vacía',
   })

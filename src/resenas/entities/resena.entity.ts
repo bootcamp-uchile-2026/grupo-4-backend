@@ -1,12 +1,10 @@
 import {
   Column,
   Entity,
-  PrimaryColumn,
   PrimaryGeneratedColumn,
   ManyToOne,
   JoinColumn,
   Unique,
-  Check,
 } from 'typeorm';
 import { Usuario } from '../../usuarios/entities/usuario.entity';
 import { Producto } from '../../productos/entities/producto.entity';
@@ -31,6 +29,14 @@ export class Resena {
 
   @Column({ type: 'text', nullable: true })
   detalle?: string | null;
+
+  @Column({
+    type: 'timestamp',
+    nullable: true,
+    default: () => 'CURRENT_TIMESTAMP',
+    update: false,
+  })
+  fecha_creacion!: Date | null;
 
   @ManyToOne(() => Usuario, { nullable: false, onDelete: 'NO ACTION' })
   @JoinColumn({ name: 'usuario_id', referencedColumnName: 'id' })

@@ -1,5 +1,13 @@
+import { TelefonoChileno } from '../../common/utils/telefono.util';
+import { Transform } from 'class-transformer';
+import {
+  normalizarRut,
+  RutValido,
+  FechaNacimientoValida,
+} from './datos-personales';
 import { ApiProperty } from '@nestjs/swagger';
 import {
+  Validate,
   IsEmail,
   IsNotEmpty,
   IsString,
@@ -10,7 +18,8 @@ import {
 
 export class CreateUsuarioDto {
   @ApiProperty({
-    example: 'Camilo',
+    maxLength: 100,
+    example: 'Ana',
     description: 'Nombre del usuario',
   })
   @IsString({ message: 'nombre debe ser un texto' })
@@ -24,7 +33,8 @@ export class CreateUsuarioDto {
   nombre: string;
 
   @ApiProperty({
-    example: 'Díaz',
+    maxLength: 100,
+    example: 'Torres',
     description: 'Apellido del usuario',
   })
   @IsString({ message: 'apellido debe ser un texto' })
@@ -38,7 +48,9 @@ export class CreateUsuarioDto {
   apellido: string;
 
   @ApiProperty({
-    example: 'camilo@example.com',
+    format: 'email',
+    maxLength: 190,
+    example: 'ana.torres@example.com',
     description: 'Correo electrónico del usuario',
   })
   @IsEmail({}, { message: 'email debe ser un correo electrónico válido' })
@@ -48,21 +60,38 @@ export class CreateUsuarioDto {
   })
   email: string;
 
-  @ApiProperty({
-    example: '+56912345678',
-    description: 'Número de teléfono del usuario',
-  })
-  @IsString({ message: 'telefono debe ser un texto' })
-  @IsNotEmpty({ message: 'telefono no puede estar vacío' })
-  @Matches(/^\+569\d{8}$/, {
-    message:
-      'telefono debe tener un formato válido de teléfono chileno (+569XXXXXXXX)',
-  })
+  @TelefonoChileno()
   telefono: string;
+
+  @ApiProperty({
+    type: String,
+    example: '12345678-5',
+    description:
+      'RUT chileno con dígito verificador, con o sin puntos y guion.',
+  })
+  @IsNotEmpty({ message: 'El RUT es obligatorio.' })
+  @Transform(({ value }) => normalizarRut(value))
+  @Validate(RutValido, {
+    message: 'El RUT o su dígito verificador no es válido.',
+  })
+  rut: string;
+
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    example: '1995-04-18',
+  })
+  @IsNotEmpty({ message: 'La fecha de nacimiento es obligatoria.' })
+  @Validate(FechaNacimientoValida, {
+    message:
+      'La fecha de nacimiento debe ser válida, tener formato AAAA-MM-DD y no ser futura.',
+  })
+  fechaNacimiento: string;
 
   @ApiProperty({
     example: 'MiPassword123!',
     description: 'Contraseña del usuario',
+    writeOnly: true,
     minLength: 8,
     maxLength: 72,
   })

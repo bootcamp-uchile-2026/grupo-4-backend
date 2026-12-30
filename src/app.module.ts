@@ -1,4 +1,5 @@
-import { MiddlewareConsumer, Module } from '@nestjs/common';
+import { validarEntorno } from './common/validar-entorno';
+import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ServeStaticModule } from '@nestjs/serve-static';
@@ -12,18 +13,19 @@ import { ProductosModule } from './productos/productos.module';
 import { CategoriasModule } from './categorias/categorias.module';
 import { DireccionesModule } from './direcciones/direcciones.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
+import { FavoritosModule } from './favoritos/favoritos.module';
 import { ProveedoresModule } from './proveedores/proveedores.module';
 import { SuscripcionesModule } from './suscripciones/suscripciones.module';
 import { ResenasModule } from './resenas/resenas.module';
 import { CarritoModule } from './carrito/carrito.module';
 import { StockModule } from './stock/stock.module';
 import { PedidosModule } from './pedidos/pedidos.module';
-import { RequestIdMiddleware } from './common/middleware/request-id/request-id.middleware';
+import { LoggerModule } from 'nestjs-pino';
+import { loggerConfig } from './common/logger.config';
 import { ItemsCarritoModule } from './items-carrito/items-carrito.module';
 import { DetallePedidosModule } from './detalle-pedidos/detalle-pedidos.module';
 import { EstadoPedidosModule } from './estado-pedidos/estado-pedidos.module';
 import { HistorialPedidosModule } from './historial-pedidos/historial-pedidos.module';
-import { DatosDespachoModule } from './datos-despacho/datos-despacho.module';
 import { MetodosPagoModule } from './metodos-pago/metodos-pago.module';
 import { MetodosEntregaModule } from './metodos-entrega/metodos-entrega.module';
 import { RegistroModule } from './registro/registro.module';
@@ -35,14 +37,17 @@ import { SeguimientosDespachoModule } from './seguimientos-despacho/seguimientos
 import { ZonasDespachoModule } from './zonas-despacho/zonas-despacho.module';
 import { AutenticacionModule } from './autenticacion/autenticacion.module';
 import { RolesModule } from './roles/roles.module';
+import { CheckoutModule } from './checkout/checkout.module';
 import { ArchivosModule } from './archivos/archivos.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      validate: validarEntorno,
     }),
 
+    LoggerModule.forRoot(loggerConfig),
     ThrottlerModule.forRoot([
       {
         ttl: 60000,
@@ -81,17 +86,18 @@ import { ArchivosModule } from './archivos/archivos.module';
     CategoriasModule,
     DireccionesModule,
     UsuariosModule,
+    FavoritosModule,
     ProveedoresModule,
     SuscripcionesModule,
     ResenasModule,
     CarritoModule,
+    CheckoutModule,
     StockModule,
     PedidosModule,
     ItemsCarritoModule,
     DetallePedidosModule,
     EstadoPedidosModule,
     HistorialPedidosModule,
-    DatosDespachoModule,
     MetodosPagoModule,
     MetodosEntregaModule,
     RolesModule,
@@ -108,8 +114,4 @@ import { ArchivosModule } from './archivos/archivos.module';
     },
   ],
 })
-export class AppModule {
-  configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(RequestIdMiddleware).forRoutes('*');
-  }
-}
+export class AppModule {}

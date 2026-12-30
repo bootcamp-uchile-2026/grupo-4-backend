@@ -2,7 +2,26 @@ import { ApiProperty } from '@nestjs/swagger';
 import { TipoConservacion } from '../enums/tipo-conservacion.enum';
 import { ImagenResponseDto } from '../../archivos/dto/imagen-response.dto';
 
+import { AtributoSensorialDto } from './ficha.dto';
 export class ProductoResponseDto {
+  @ApiProperty({ type: String, nullable: true }) lote: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date' })
+  fechaElaboracion: string | null;
+  @ApiProperty({ type: String, nullable: true }) nota: string | null;
+  @ApiProperty({ type: String, nullable: true }) formato: string | null;
+  @ApiProperty({ type: [AtributoSensorialDto] })
+  perfilSensorial: AtributoSensorialDto[];
+  @ApiProperty({ type: [String] }) acompanamientos: string[];
+
+  @ApiProperty({
+    required: false,
+    minimum: 0,
+    example: 86,
+    description:
+      'Unidades vendidas. Solo se incluye al consultar con orden=ventas.',
+  })
+  unidadesVendidas?: number;
+
   @ApiProperty({
     example: 1,
     minimum: 1,
@@ -58,10 +77,11 @@ export class ProductoResponseDto {
   @ApiProperty({
     example: '2026-12-31',
     type: String,
-    format: 'date',
+    format: 'date-time',
+    nullable: true,
     description: 'Fecha de vencimiento del producto',
   })
-  fechaVencimiento: Date;
+  fechaVencimiento: Date | null;
 
   @ApiProperty({
     example: 10,
@@ -77,6 +97,15 @@ export class ProductoResponseDto {
     description: 'Precio final del producto con descuento',
   })
   precioDescuento: number;
+
+  @ApiProperty({ example: 15, minimum: 0 })
+  stock: number;
+
+  @ApiProperty({
+    example: true,
+    description: 'Hay al menos una unidad en stock',
+  })
+  disponible: boolean;
 
   @ApiProperty({
     type: () => ImagenResponseDto,
@@ -101,9 +130,15 @@ export class ProductoResponseDto {
   valoracion: number;
 
   @ApiProperty({
-    example: false,
-    description:
-      'Indica si el producto está destacado como favorito de la tienda',
+    example: 2,
+    minimum: 0,
+    description: 'Número de reseñas del producto',
   })
-  favorito: boolean;
+  cantidadResenas: number;
+
+  @ApiProperty({
+    example: false,
+    description: 'Indica si la tienda destaca el producto',
+  })
+  destacado: boolean;
 }

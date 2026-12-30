@@ -3,34 +3,66 @@ import { RolUsuario } from '../enums/rol-usuario.enum';
 
 export class UsuarioResponseDto {
   @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: null,
+    description: 'ID del productor gestionado por esta cuenta, si existe.',
+  })
+  proveedorId: number | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Ruta pública de la foto de perfil.',
+  })
+  imagen: string | null;
+
+  @ApiProperty({
     example: 1,
     description: 'Identificador único del usuario',
   })
   id: number;
 
   @ApiProperty({
-    example: 'Camilo',
+    maxLength: 100,
+    example: 'Ana',
     description: 'Nombre del usuario',
   })
   nombre: string;
 
   @ApiProperty({
-    example: 'Díaz',
+    maxLength: 100,
+    example: 'Torres',
     description: 'Apellido del usuario',
   })
   apellido: string;
 
   @ApiProperty({
-    example: 'camilo@example.com',
+    format: 'email',
+    maxLength: 190,
+    example: 'ana.torres@example.com',
     description: 'Correo electrónico del usuario',
   })
   email: string;
 
   @ApiProperty({
-    example: '+56912345678',
+    type: String,
+    nullable: true,
+    example: '+56987654321',
     description: 'Número de teléfono del usuario',
   })
   telefono: string | null;
+
+  @ApiProperty({ type: String, nullable: true, example: '12345678-5' })
+  rut: string | null;
+
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    example: '1995-04-18',
+  })
+  fechaNacimiento: string | null;
 
   @ApiProperty({
     enum: RolUsuario,

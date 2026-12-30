@@ -1,5 +1,8 @@
+import { CategoriaQueryDto } from './dto/categoria-query.dto';
 import {
   Controller,
+  UploadedFile,
+  UseInterceptors,
   HttpCode,
   Get,
   Post,
@@ -9,14 +12,14 @@ import {
   Delete,
   Query,
   ParseIntPipe,
-  DefaultValuePipe,
   UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiConsumes,
+  ApiBody,
   ApiOperation,
   ApiParam,
-  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -31,6 +34,27 @@ import { RolesGuard } from '../autenticacion/guards/roles.guard';
 import { Roles } from '../autenticacion/decorators/roles.decorator';
 import { RolUsuario } from '../usuarios/enums/rol-usuario.enum';
 
+import { FileInterceptor } from '@nestjs/platform-express';
+
+const archivoCategoria = FileInterceptor('imagen', {
+  limits: { fileSize: 1024 * 1024 },
+});
+const campos = {
+  descripcion: {
+    type: 'string',
+    maxLength: 500,
+    nullable: true,
+    description:
+      'Descripción opcional. Para quitarla envía null o un texto vacío.',
+  },
+  nombre: { type: 'string', maxLength: 100, example: 'Mermeladas' },
+  imagen: {
+    type: 'string',
+    format: 'binary',
+    description: 'JPG, PNG o WEBP de hasta 1 MB. Solo en multipart/form-data.',
+  },
+};
+
 @ApiTags('Categorias')
 @Controller('categorias')
 export class CategoriasController {
@@ -41,13 +65,6 @@ export class CategoriasController {
     description:
       'Obtiene una lista de categorías, opcionalmente filtradas por nombre.',
   })
-  @ApiQuery({
-    name: 'nombre',
-    required: false,
-    type: String,
-    example: 'Mermelada',
-    description: 'Busca categorías cuyo nombre contenga el texto indicado',
-  })
   @ApiResponse({
     status: 200,
     description: 'Lista de categorías obtenida correctamente.',
@@ -55,33 +72,12 @@ export class CategoriasController {
     isArray: true,
   })
   @Get()
-  findAll(@Query('nombre') nombre?: string): Promise<CategoriaResponseDto[]> {
-    return this.categoriasService.findAll(nombre);
-  }
-
-  @ApiOperation({
-    summary: 'Obtener categorías más utilizadas',
-    description: 'Obtiene las categorías con mayor cantidad de productos.',
-  })
-  @ApiQuery({
-    name: 'limite',
-    required: false,
-    type: Number,
-    example: 5,
-    description: 'Cantidad máxima de categorías a retornar',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Lista de categorías más utilizadas obtenida correctamente.',
-    type: CategoriaResponseDto,
-    isArray: true,
-  })
-  @Get('top')
-  findTop(
-    @Query('limite', new DefaultValuePipe(5), ParseIntPipe)
-    limite: number,
-  ): Promise<CategoriaResponseDto[]> {
-    return this.categoriasService.findTop(limite);
+  findAll(@Query() query: CategoriaQueryDto): Promise<CategoriaResponseDto[]> {
+    return this.categoriasService.findAll(
+      query.nombre,
+      query.orden,
+      query.limite,
+    );
   }
 
   @ApiOperation({
@@ -142,11 +138,18 @@ export class CategoriasController {
   @ApiBearerAuth()
   @UseGuards(AuthGuard, RolesGuard)
   @Roles(RolUsuario.ADMIN)
+  @ApiConsumes('multipart/form-data', 'application/json')
+  @ApiBody({
+    schema: { type: 'object', properties: campos, required: ['nombre'] },
+  })
+  @ApiResponse({ status: 413, description: 'La imagen supera 1 MB.' })
+  @UseInterceptors(archivoCategoria)
   @Post()
   create(
     @Body() createCategoriaDto: CreateCategoriaDto,
+    @UploadedFile() imagen?: Express.Multer.File,
   ): Promise<CategoriaResponseDto> {
-    return this.categoriasService.create(createCategoriaDto);
+    return this.categoriasService.create(createCategoriaDto, imagen);
   }
 
   @ApiOperation({
@@ -188,12 +191,29 @@ export class CategoriasController {
   @ApiBearerAuth()
   @UseGuards(AuthGuard, RolesGuard)
   @Roles(RolUsuario.ADMIN)
+  @ApiConsumes('multipart/form-data', 'application/json')
+  @ApiBody({ schema: { type: 'object', properties: campos } })
+  @ApiResponse({ status: 413, description: 'La imagen supera 1 MB.' })
+  @UseInterceptors(archivoCategoria)
   @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateCategoriaDto: UpdateCategoriaDto,
+    @UploadedFile() imagen?: Express.Multer.File,
   ): Promise<CategoriaResponseDto> {
-    return this.categoriasService.update(id, updateCategoriaDto);
+    return this.categoriasService.update(id, updateCategoriaDto, imagen);
+  }
+
+  @ApiOperation({ summary: 'Retirar la imagen sin eliminar la categoría' })
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RolUsuario.ADMIN)
+  @Delete(':id/imagen')
+  @HttpCode(204)
+  @ApiResponse({ status: 204, description: 'Categoría sin imagen.' })
+  @ApiResponse({ status: 404, description: 'Categoría no encontrada.' })
+  async retirarImagen(@Param('id', ParseIntPipe) id: number): Promise<void> {
+    await this.categoriasService.update(id, {}, null);
   }
 
   @ApiOperation({

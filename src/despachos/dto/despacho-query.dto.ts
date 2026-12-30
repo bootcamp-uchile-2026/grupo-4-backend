@@ -5,7 +5,7 @@ import { EstadoDespacho } from '../enums/estado-despacho.enum';
 
 export class DespachoQueryDto {
   @ApiPropertyOptional({
-    example: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+    example: 1,
     description: 'Filtrar despachos por ID del pedido',
   })
   @IsOptional()

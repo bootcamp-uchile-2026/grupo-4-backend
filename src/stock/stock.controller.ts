@@ -1,137 +1,67 @@
 import {
+  BadRequestException,
   Controller,
+  Req,
+  UseGuards,
   Get,
-  Post,
   Body,
   Patch,
   Param,
-  Delete,
   ParseIntPipe,
-  HttpCode,
 } from '@nestjs/common';
 import { StockService } from './stock.service';
-import { CreateStockDto } from './dto/create-stock.dto';
 import { UpdateStockDto } from './dto/update-stock.dto';
-import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  AuthGuard,
+  type AuthenticatedRequest,
+} from '../autenticacion/guards/auth.guard';
+import { RolesGuard } from '../autenticacion/guards/roles.guard';
+import { Roles } from '../autenticacion/decorators/roles.decorator';
+import { RolUsuario } from '../usuarios/enums/rol-usuario.enum';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  OmitType,
+  ApiTags,
+} from '@nestjs/swagger';
 import { StockResponseDto } from './dto/producto-response.dto';
 
+class StockProductoDto extends OmitType(UpdateStockDto, [
+  'productoId',
+] as const) {}
 @ApiTags('Stock')
-@Controller('stock')
-export class StockController {
+@Controller('productos/:productoId/stock')
+export class StockProductoController {
   constructor(private readonly stockService: StockService) {}
 
-  @ApiOperation({
-    summary: 'Obtener stock de un producto',
-    description: 'Obtiene la información de stock asociada a un producto.',
-  })
-  @ApiParam({
-    name: 'productoId',
-    type: String,
-    example: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
-    description: 'Identificador único del producto',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Stock obtenido correctamente.',
-    type: StockResponseDto,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'El ID del producto no es válido.',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'No existe stock asociado al producto.',
-  })
-  @Get(':productoId')
-  findOne(
-    @Param('productoId', ParseIntPipe) productoId: number,
-  ): Promise<StockResponseDto> {
+  @Get()
+  @ApiOperation({ summary: 'Consultar el stock de un producto activo' })
+  @ApiResponse({ status: 200, type: StockResponseDto })
+  @ApiResponse({ status: 404, description: 'Producto no encontrado.' })
+  findOne(@Param('productoId', ParseIntPipe) productoId: number) {
     return this.stockService.findOne(productoId);
   }
 
+  @Patch()
   @ApiOperation({
-    summary: 'Crear stock',
-    description: 'Crea un registro de stock asociado a un producto.',
+    summary: 'Modificar el stock como ADMIN o proveedor propietario',
   })
-  @ApiResponse({
-    status: 201,
-    description: 'Stock creado correctamente.',
-    type: StockResponseDto,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Los datos del stock no son válidos.',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'El producto no existe.',
-  })
-  @ApiResponse({
-    status: 409,
-    description: 'El producto ya tiene un registro de stock.',
-  })
-  @Post()
-  create(@Body() createStockDto: CreateStockDto): Promise<StockResponseDto> {
-    return this.stockService.create(createStockDto);
-  }
-
-  @ApiOperation({
-    summary: 'Actualizar stock',
-    description: 'Actualiza la información de stock de un producto.',
-  })
-  @ApiParam({
-    name: 'productoId',
-    type: String,
-    example: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
-    description: 'Identificador único del producto',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Stock actualizado correctamente.',
-    type: StockResponseDto,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'El ID o los datos del stock no son válidos.',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'No existe stock asociado al producto.',
-  })
-  @Patch(':productoId')
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RolUsuario.ADMIN, RolUsuario.PROVEEDOR)
+  @ApiResponse({ status: 200, type: StockResponseDto })
+  @ApiResponse({ status: 400, description: 'Cantidad o mínimo no válido.' })
+  @ApiResponse({ status: 401, description: 'Se requiere autenticación.' })
+  @ApiResponse({ status: 403, description: 'Sin permiso sobre el producto.' })
+  @ApiResponse({ status: 404, description: 'Producto no encontrado.' })
   update(
     @Param('productoId', ParseIntPipe) productoId: number,
-    @Body() updateStockDto: UpdateStockDto,
-  ): Promise<StockResponseDto> {
-    return this.stockService.update(productoId, updateStockDto);
-  }
-
-  @ApiOperation({
-    summary: 'Eliminar stock',
-    description: 'Elimina el registro de stock asociado a un producto.',
-  })
-  @ApiParam({
-    name: 'productoId',
-    type: String,
-    example: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
-    description: 'Identificador único del producto',
-  })
-  @ApiResponse({
-    status: 204,
-    description: 'Stock eliminado correctamente.',
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'El ID del producto no es válido.',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'No existe stock asociado al producto.',
-  })
-  @HttpCode(204)
-  @Delete(':productoId')
-  remove(@Param('productoId', ParseIntPipe) productoId: number): Promise<void> {
-    return this.stockService.remove(productoId);
+    @Body() dto: StockProductoDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    if (dto.cantidad === undefined && dto.stockMinimo === undefined)
+      throw new BadRequestException('Indica cantidad o stockMinimo.');
+    return this.stockService.update(productoId, dto, req.user!);
   }
 }

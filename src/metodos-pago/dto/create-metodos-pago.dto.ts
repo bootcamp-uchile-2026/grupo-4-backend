@@ -13,15 +13,15 @@ const trim = ({ value }: { value: unknown }) =>
 
 export class CreateMetodoPagoDto {
   @ApiProperty({
-    example: 'tok_abc123',
+    example: 'tok_eyJ2IjoxLC4uLn0.mK3Qx...',
     description:
-      'Token temporal generado por la pasarela en el cliente. Nunca envíes el número de la tarjeta ni el CVV.',
-    maxLength: 255,
+      'Token temporal obtenido en POST /tarjetas. Nunca envíes el número de la tarjeta ni el CVV.',
+    maxLength: 1000,
   })
   @IsString({ message: 'tokenPasarela debe ser un texto' })
   @IsNotEmpty({ message: 'tokenPasarela es obligatorio' })
-  @MaxLength(255, {
-    message: 'tokenPasarela no puede superar los 255 caracteres',
+  @MaxLength(1000, {
+    message: 'tokenPasarela no puede superar los 1000 caracteres',
   })
   tokenPasarela: string;
 

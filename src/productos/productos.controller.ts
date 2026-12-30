@@ -7,12 +7,13 @@ import {
   Param,
   Delete,
   Query,
-  DefaultValuePipe,
   ParseIntPipe,
   HttpCode,
   UseGuards,
   Req,
   UploadedFile,
+  UploadedFiles,
+  UnsupportedMediaTypeException,
   UseInterceptors,
   ParseFilePipe,
   MaxFileSizeValidator,
@@ -21,21 +22,26 @@ import {
 
 import {
   ApiBearerAuth,
+  ApiExtraModels,
+  getSchemaPath,
   ApiOperation,
   ApiParam,
-  ApiQuery,
   ApiResponse,
   ApiTags,
   ApiBody,
   ApiConsumes,
 } from '@nestjs/swagger';
 
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 
 import { ProductosService } from './productos.service';
-import { CreateProductoDto } from './dto/create-producto.dto';
+import {
+  CreateProductoDto,
+  FormularioProductoDto,
+} from './dto/create-producto.dto';
 import { UpdateProductoDto } from './dto/update-producto.dto';
 import { ProductoResponseDto } from './dto/producto-response.dto';
+import { ProductosPaginadosDto } from './dto/productos-paginados.dto';
 import { ProductoQueryDto } from './dto/producto-query.dto';
 import { ImagenResponseDto } from '../archivos/dto/imagen-response.dto';
 
@@ -45,6 +51,9 @@ import { RolesGuard } from '../autenticacion/guards/roles.guard';
 import { Roles } from '../autenticacion/decorators/roles.decorator';
 import { RolUsuario } from '../usuarios/enums/rol-usuario.enum';
 
+const limiteImagen = 1024 * 1024;
+
+@ApiExtraModels(ProductoResponseDto, ProductosPaginadosDto)
 @ApiTags('Productos')
 @Controller('productos')
 export class ProductosController {
@@ -52,50 +61,28 @@ export class ProductosController {
 
   @ApiOperation({
     summary: 'Obtener productos',
-    description: 'Obtiene una lista de productos aplicando filtros opcionales.',
+    description:
+      'Devuelve una lista. Si envías pagina o limite, devuelve productos y totales. Puedes ordenar sin paginar.',
   })
   @ApiResponse({
     status: 200,
-    description: 'Lista de productos obtenida correctamente.',
-    type: ProductoResponseDto,
-    isArray: true,
+    description: 'Productos filtrados con paginación opcional.',
+    schema: {
+      oneOf: [
+        { type: 'array', items: { $ref: getSchemaPath(ProductoResponseDto) } },
+        { $ref: getSchemaPath(ProductosPaginadosDto) },
+      ],
+    },
   })
   @ApiResponse({
     status: 400,
     description: 'Los parámetros de búsqueda no son válidos.',
   })
   @Get()
-  findAll(@Query() query: ProductoQueryDto): Promise<ProductoResponseDto[]> {
+  findAll(
+    @Query() query: ProductoQueryDto,
+  ): Promise<ProductoResponseDto[] | ProductosPaginadosDto> {
     return this.productosService.findAll(query);
-  }
-
-  @ApiOperation({
-    summary: 'Obtener productos más vendidos',
-    description: 'Obtiene los productos con mayor cantidad de ventas.',
-  })
-  @ApiQuery({
-    name: 'limite',
-    required: false,
-    type: Number,
-    example: 10,
-    description: 'Cantidad máxima de productos a retornar, debe ser mayor a 0',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Lista de productos más vendidos obtenida correctamente.',
-    type: ProductoResponseDto,
-    isArray: true,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'El límite indicado no es válido.',
-  })
-  @Get('top-ventas')
-  findTopVentas(
-    @Query('limite', new DefaultValuePipe(5), ParseIntPipe)
-    limite: number,
-  ): Promise<ProductoResponseDto[]> {
-    return this.productosService.findTopVentas(limite);
   }
 
   @ApiOperation({
@@ -148,19 +135,36 @@ export class ProductosController {
     status: 403,
     description: 'No tienes permisos para crear productos.',
   })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ type: FormularioProductoDto })
   @ApiResponse({
-    status: 409,
-    description: 'Ya existe un producto con los datos proporcionados.',
+    status: 404,
+    description: 'Categoría o proveedor inexistente.',
   })
+  @ApiResponse({ status: 413, description: 'Cada imagen admite hasta 1 MB.' })
+  @ApiResponse({ status: 415, description: 'Se requiere multipart/form-data.' })
+  @UseInterceptors(
+    FilesInterceptor('imagenes', 5, { limits: { fileSize: limiteImagen } }),
+  )
   @ApiBearerAuth()
   @UseGuards(AuthGuard, RolesGuard)
   @Roles(RolUsuario.ADMIN, RolUsuario.PROVEEDOR)
   @Post()
   create(
     @Body() createProductoDto: CreateProductoDto,
+    @UploadedFiles() imagenes: Express.Multer.File[],
     @Req() request: AuthenticatedRequest,
   ): Promise<ProductoResponseDto> {
-    return this.productosService.create(createProductoDto, request.user!);
+    if (!request.is('multipart/form-data')) {
+      throw new UnsupportedMediaTypeException(
+        'Envía los datos mediante multipart/form-data.',
+      );
+    }
+    return this.productosService.create(
+      createProductoDto,
+      request.user!,
+      imagenes,
+    );
   }
 
   @ApiOperation({
@@ -214,10 +218,11 @@ export class ProductosController {
   @UseInterceptors(
     FileInterceptor('archivo', {
       limits: {
-        fileSize: 5 * 1024 * 1024,
+        fileSize: limiteImagen,
       },
     }),
   )
+  @ApiResponse({ status: 413, description: 'Cada imagen admite hasta 1 MB.' })
   @Post(':id/imagenes')
   subirImagen(
     @Param('id', ParseIntPipe) id: number,
@@ -225,7 +230,7 @@ export class ProductosController {
       new ParseFilePipe({
         validators: [
           new MaxFileSizeValidator({
-            maxSize: 5 * 1024 * 1024,
+            maxSize: limiteImagen + 1,
           }),
           new FileTypeValidator({
             fileType: /^image\/(jpeg|png|webp)$/,
@@ -373,7 +378,7 @@ export class ProductosController {
   })
   @ApiResponse({
     status: 404,
-    description: 'Producto no encontrado.',
+    description: 'Producto, categoría o proveedor no encontrado.',
   })
   @ApiBearerAuth()
   @UseGuards(AuthGuard, RolesGuard)

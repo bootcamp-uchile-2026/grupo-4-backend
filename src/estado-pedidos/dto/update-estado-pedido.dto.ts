@@ -26,7 +26,9 @@ export class ActualizarEstadoPedidoDto {
     maxLength: 255,
   })
   @IsOptional({ message: 'comentario es opcional' })
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   @IsString({ message: 'comentario debe ser un texto' })
   @MaxLength(255, { message: 'comentario no puede superar los 255 caracteres' })
   comentario?: string;

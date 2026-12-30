@@ -105,13 +105,15 @@ export class CreateMetodosEntregaDto {
   })
   @IsEnum(TipoConservacion, {
     each: true,
-    message: 'tiposConservacionPermitidos contiene un valor inválido',
+    message: `Valores permitidos para tiposConservacionPermitidos: ${Object.values(TipoConservacion).join(', ')}`,
   })
   tiposConservacionPermitidos: TipoConservacion[];
 
   @ApiPropertyOptional({
     example: ['Providencia', 'Las Condes', 'Ñuñoa'],
-    type: [String],
+    type: 'array',
+    minItems: 1,
+    items: { type: 'string', minLength: 1, maxLength: 100 },
     description: 'Comunas con cobertura. Si se omite, cubre todo el país.',
   })
   @IsOptional({ message: 'comunasCobertura es opcional' })
@@ -120,9 +122,9 @@ export class CreateMetodosEntregaDto {
     message:
       'comunasCobertura no puede estar vacío; omítelo para cubrir todo el país',
   })
-  @Transform(({ value }) =>
+  @Transform(({ value }: { value: unknown }) =>
     Array.isArray(value)
-      ? value.map((v) => (typeof v === 'string' ? v.trim() : v))
+      ? value.map((v: unknown) => (typeof v === 'string' ? v.trim() : v))
       : value,
   )
   @IsString({ each: true, message: 'Cada comuna debe ser un texto' })

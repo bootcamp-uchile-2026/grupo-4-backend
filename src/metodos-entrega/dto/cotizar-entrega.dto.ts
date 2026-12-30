@@ -28,7 +28,9 @@ export class CotizarEntregaDto {
     description: 'Comuna de despacho (necesaria para entregas a domicilio)',
   })
   @IsOptional({ message: 'comuna es opcional' })
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   @IsString({ message: 'comuna debe ser un texto' })
   @IsNotEmpty({ message: 'comuna no puede estar vacía' })
   @MaxLength(100, { message: 'comuna no puede superar los 100 caracteres' })

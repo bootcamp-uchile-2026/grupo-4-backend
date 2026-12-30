@@ -5,13 +5,18 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { AtributoSensorial, Acompanamiento } from './entities/ficha.entity';
+import { FichaDto } from './dto/ficha.dto';
+import { hoyISO } from '../common/utils/fecha.util';
+import { EntityManager, In, Repository } from 'typeorm';
 
+import { Categoria } from '../categorias/entities/categoria.entity';
 import { Producto } from './entities/producto.entity';
 import { Proveedor } from '../proveedores/entities/proveedor.entity';
 import { Imagen } from '../archivos/entities/imagen.entity';
 import { CreateProductoDto } from './dto/create-producto.dto';
 import { UpdateProductoDto } from './dto/update-producto.dto';
+import { ProductosPaginadosDto } from './dto/productos-paginados.dto';
 import { ProductoQueryDto } from './dto/producto-query.dto';
 import { ProductoResponseDto } from './dto/producto-response.dto';
 import { TipoConservacion } from './enums/tipo-conservacion.enum';
@@ -70,13 +75,24 @@ export class ProductosService {
     }
   }
 
-  private toResponse(producto: Producto, valoracion = 0): ProductoResponseDto {
+  private toResponse(
+    producto: Producto,
+    valoracion = 0,
+    cantidadResenas = 0,
+    ficha: FichaDto = {},
+  ): ProductoResponseDto {
     const precio = Number(producto.precio);
     const descuento = Number(producto.descuento);
 
     return {
       id: producto.id,
       nombre: producto.nombre,
+      lote: producto.lote ?? null,
+      fechaElaboracion: producto.fecha_elaboracion ?? null,
+      formato: producto.formato ?? null,
+      nota: producto.nota ?? null,
+      perfilSensorial: ficha.perfilSensorial ?? [],
+      acompanamientos: ficha.acompanamientos ?? [],
       descripcion: producto.descripcion ?? '',
       ingredientes: producto.ingredientes ?? '',
       valorNutricional: producto.valor_nutricional ?? '',
@@ -85,7 +101,7 @@ export class ProductosService {
       precio,
       fechaVencimiento: producto.fecha_vencimiento
         ? new Date(producto.fecha_vencimiento)
-        : null!,
+        : null,
       descuento,
       precioDescuento: Math.round(precio * (1 - descuento / 100) * 100) / 100,
       imagenes: (producto.imagenes ?? []).map((imagen) => ({
@@ -96,7 +112,10 @@ export class ProductosService {
       tipoConservacion: (producto.tipo_conservacion ??
         TipoConservacion.AMBIENTE) as TipoConservacion,
       valoracion,
-      favorito: producto.favorito,
+      cantidadResenas,
+      stock: producto.stock_cantidad,
+      disponible: producto.stock_cantidad > 0,
+      destacado: producto.favorito,
     };
   }
 
@@ -106,6 +125,23 @@ export class ProductosService {
     if (productos.length === 0) return [];
 
     const ids = productos.map((producto) => producto.id);
+    const fichas = new Map<number, FichaDto>(
+      ids.map((id) => [id, { perfilSensorial: [], acompanamientos: [] }]),
+    );
+    const opciones = {
+      where: { producto_id: In(ids) },
+      order: { posicion: 'ASC' as const },
+    };
+    const [atributos, acompanamientos] = await Promise.all([
+      this.repository.manager.find(AtributoSensorial, opciones),
+      this.repository.manager.find(Acompanamiento, opciones),
+    ]);
+    for (const { producto_id, nombre, nivel, texto } of atributos) {
+      fichas.get(producto_id)?.perfilSensorial?.push({ nombre, nivel, texto });
+    }
+    for (const { producto_id, nombre } of acompanamientos) {
+      fichas.get(producto_id)?.acompanamientos?.push(nombre);
+    }
 
     const imagenes = await this.repository.manager.getRepository(Imagen).find({
       where: {
@@ -135,27 +171,36 @@ export class ProductosService {
       .createQueryBuilder()
       .select('resena.producto_id', 'productoId')
       .addSelect('AVG(resena.estrellas)', 'promedio')
+      .addSelect('COUNT(*)', 'cantidad')
       .from('resenas', 'resena')
       .where('resena.producto_id IN (:...ids)', { ids })
       .groupBy('resena.producto_id')
       .getRawMany<{
         productoId: number;
         promedio: string;
+        cantidad: string;
       }>();
 
-    const promedios = new Map(
-      valoraciones.map((item) => [
-        Number(item.productoId),
-        Math.round(Number(item.promedio) * 100) / 100,
-      ]),
+    const porProducto = new Map(
+      valoraciones.map((item) => [Number(item.productoId), item]),
     );
 
-    return productos.map((producto) =>
-      this.toResponse(producto, promedios.get(producto.id) ?? 0),
-    );
+    return productos.map((producto) => {
+      const fila = porProducto.get(producto.id);
+      if (!fila)
+        return this.toResponse(producto, 0, 0, fichas.get(producto.id));
+      return this.toResponse(
+        producto,
+        Math.round(Number(fila.promedio) * 100) / 100,
+        Number(fila.cantidad),
+        fichas.get(producto.id),
+      );
+    });
   }
 
-  async findAll(query: ProductoQueryDto): Promise<ProductoResponseDto[]> {
+  async findAll(
+    query: ProductoQueryDto,
+  ): Promise<ProductoResponseDto[] | ProductosPaginadosDto> {
     const qb = this.repository
       .createQueryBuilder('producto')
       .where('producto.activo = :activo', { activo: true });
@@ -167,7 +212,7 @@ export class ProductosService {
     }
 
     if (query.categoriaId !== undefined) {
-      qb.andWhere('producto.categoria_id = :categoriaId', {
+      qb.andWhere('producto.categoria_id IN (:...categoriaId)', {
         categoriaId: query.categoriaId,
       });
     }
@@ -206,6 +251,20 @@ export class ProductosService {
       });
     }
 
+    if (query.destacado !== undefined) {
+      qb.andWhere('producto.favorito = :destacado', {
+        destacado: query.destacado,
+      });
+    }
+
+    if (query.disponible !== undefined) {
+      qb.andWhere(
+        query.disponible
+          ? 'producto.stock_cantidad > 0'
+          : 'producto.stock_cantidad = 0',
+      );
+    }
+
     if (query.tieneDescuento !== undefined) {
       qb.andWhere(
         query.tieneDescuento
@@ -214,27 +273,81 @@ export class ProductosService {
       );
     }
 
-    const productos = await qb.orderBy('producto.id', 'ASC').getMany();
-
-    return this.toResponses(productos);
-  }
-
-  async findTopVentas(limite: number): Promise<ProductoResponseDto[]> {
-    if (!Number.isInteger(limite) || limite < 1) {
-      throw new BadRequestException('limite debe ser un entero mayor a 0');
+    switch (query.orden) {
+      case 'ventas':
+        qb.addSelect(
+          `(SELECT COALESCE(SUM(item.cantidad), 0)
+            FROM pedido_items item JOIN pedidos pedido ON pedido.id = item.pedido_id
+            WHERE item.producto_id = producto.id AND pedido.estado IN (:...estadosVenta))`,
+          'unidadesVendidas',
+        )
+          .setParameter('estadosVenta', [
+            'CONFIRMED',
+            'PREPARING',
+            'SHIPPED',
+            'DELIVERED',
+          ])
+          .orderBy('unidadesVendidas', 'DESC');
+        break;
+      case 'valoracion':
+        qb.addSelect(
+          '(SELECT COALESCE(AVG(r.estrellas), 0) FROM resenas r WHERE r.producto_id = producto.id)',
+          'promedioOrden',
+        ).orderBy('promedioOrden', 'DESC');
+        break;
+      case 'precio_asc':
+      case 'precio_desc':
+        qb.addSelect(
+          'ROUND(producto.precio * (100 - producto.descuento) / 100, 2)',
+          'precioFinal',
+        ).orderBy('precioFinal', query.orden === 'precio_asc' ? 'ASC' : 'DESC');
+        break;
+      case 'nombre_asc':
+      case 'nombre_desc':
+        qb.orderBy(
+          'producto.nombre',
+          query.orden === 'nombre_asc' ? 'ASC' : 'DESC',
+        );
+        break;
     }
 
-    const productos = await this.repository
-      .createQueryBuilder('producto')
-      .leftJoin('pedido_items', 'item', 'item.producto_id = producto.id')
-      .where('producto.activo = :activo', { activo: true })
-      .groupBy('producto.id')
-      .orderBy('COALESCE(SUM(item.cantidad), 0)', 'DESC')
-      .addOrderBy('producto.id', 'ASC')
-      .limit(limite)
-      .getMany();
+    // El ID desempata para que las páginas tengan un orden estable.
+    qb.addOrderBy('producto.id', query.orden === 'recientes' ? 'DESC' : 'ASC');
 
-    return this.toResponses(productos);
+    const paginar = query.pagina !== undefined || query.limite !== undefined;
+    const pagina = query.pagina ?? 1;
+    const limite = query.limite ?? 9;
+    if (paginar) qb.skip((pagina - 1) * limite).take(limite);
+
+    let productos: ProductoResponseDto[];
+    if (query.orden === 'ventas') {
+      // Recuperar el mismo agregado que usa el ranking, sin consultas por producto.
+      const { raw, entities } = await qb.getRawAndEntities<{
+        producto_id: number;
+        unidadesVendidas: string | number;
+      }>();
+      const ventas = new Map(
+        raw.map((fila) => [
+          Number(fila.producto_id),
+          Number(fila.unidadesVendidas),
+        ]),
+      );
+      productos = (await this.toResponses(entities)).map((p) => ({
+        ...p,
+        unidadesVendidas: ventas.get(p.id) ?? 0,
+      }));
+    } else {
+      productos = await this.toResponses(await qb.getMany());
+    }
+    if (!paginar) return productos;
+    const total = await qb.getCount();
+    return {
+      productos,
+      total,
+      pagina,
+      limite,
+      totalPaginas: Math.ceil(total / limite),
+    };
   }
 
   async findOne(id: number): Promise<ProductoResponseDto> {
@@ -250,13 +363,91 @@ export class ProductosService {
     return respuesta;
   }
 
+  private async validarReferencias(
+    categoriaId?: number,
+    proveedorId?: number,
+  ): Promise<void> {
+    if (
+      categoriaId !== undefined &&
+      (categoriaId === null ||
+        !(await this.repository.manager
+          .getRepository(Categoria)
+          .existsBy({ id: categoriaId })))
+    ) {
+      throw new NotFoundException('Categoría no encontrada');
+    }
+    if (
+      proveedorId !== undefined &&
+      (proveedorId === null ||
+        !(await this.proveedoresRepository.existsBy({ id: proveedorId })))
+    ) {
+      throw new NotFoundException('Proveedor no encontrado');
+    }
+  }
+
+  private aplicarFicha(producto: Producto, dto: FichaDto) {
+    if (dto.lote !== undefined) producto.lote = dto.lote;
+    if (dto.formato !== undefined) producto.formato = dto.formato;
+    if (dto.nota !== undefined) producto.nota = dto.nota;
+    if (dto.fechaElaboracion !== undefined)
+      producto.fecha_elaboracion = dto.fechaElaboracion;
+    const fecha = producto.fecha_elaboracion;
+    if (!fecha) return;
+    if (fecha > hoyISO())
+      throw new BadRequestException(
+        'La fecha de elaboración no puede ser futura.',
+      );
+    const vencimiento = producto.fecha_vencimiento;
+    if (vencimiento && fecha > new Date(vencimiento).toISOString().slice(0, 10))
+      throw new BadRequestException(
+        'La elaboración no puede ser posterior al vencimiento.',
+      );
+  }
+
+  private async guardarListas(
+    manager: EntityManager,
+    producto_id: number,
+    dto: FichaDto,
+  ) {
+    if (dto.perfilSensorial !== undefined) {
+      await manager.delete(AtributoSensorial, { producto_id });
+      if (dto.perfilSensorial.length)
+        await manager.insert(
+          AtributoSensorial,
+          dto.perfilSensorial.map(({ nombre, nivel, texto }, posicion) => ({
+            producto_id,
+            posicion,
+            nombre,
+            nivel,
+            texto,
+          })),
+        );
+    }
+    if (dto.acompanamientos !== undefined) {
+      await manager.delete(Acompanamiento, { producto_id });
+      if (dto.acompanamientos.length)
+        await manager.insert(
+          Acompanamiento,
+          dto.acompanamientos.map((nombre, posicion) => ({
+            producto_id,
+            posicion,
+            nombre,
+          })),
+        );
+    }
+  }
+
   async create(
     dto: CreateProductoDto,
     usuario: JwtPayload,
+    imagenes: Express.Multer.File[] = [],
   ): Promise<ProductoResponseDto> {
     let proveedorId = dto.proveedorId;
 
     if (usuario.role === RolUsuario.PROVEEDOR) {
+      if (dto.destacado) {
+        throw new ForbiddenException('Solo ADMIN puede destacar productos.');
+      }
       proveedorId = await this.obtenerProveedorId(usuario);
     } else if (usuario.role === RolUsuario.ADMIN) {
       if (proveedorId === undefined) {
@@ -267,6 +458,8 @@ export class ProductosService {
     } else {
       throw new ForbiddenException('No tienes permisos para crear productos');
     }
+
+    await this.validarReferencias(dto.categoriaId, proveedorId);
 
     const producto = this.repository.create({
       nombre: dto.nombre,
@@ -279,15 +472,48 @@ export class ProductosService {
       descuento: String(dto.descuento ?? 0),
       fecha_vencimiento: dto.fechaVencimiento ?? null,
       tipo_conservacion: dto.tipoConservacion,
-      favorito: dto.favorito ?? false,
-      stock_cantidad: 0,
-      stock_minimo: 0,
+      favorito: dto.destacado ?? false,
+      stock_cantidad: dto.stock ?? 0,
+      stock_minimo: dto.stockMinimo ?? 0,
       activo: true,
     });
 
-    const guardado = await this.repository.save(producto);
-    const [respuesta] = await this.toResponses([guardado]);
-    return respuesta;
+    this.aplicarFicha(producto, dto);
+    const rutas: string[] = [];
+    try {
+      return await this.repository.manager.transaction(async (manager) => {
+        const guardado = await manager.getRepository(Producto).save(producto);
+        const repo = manager.getRepository(Imagen);
+        guardado.imagenes = [];
+        for (const archivo of imagenes) {
+          const foto = await this.archivosService.guardarImagen(
+            archivo,
+            'productos',
+          );
+          rutas.push(foto.ruta);
+          const imagen = await repo.save(
+            repo.create({
+              producto_id: guardado.id,
+              proveedor_id: null,
+              nombre: foto.nombre,
+              ruta: foto.ruta,
+              mime_type: foto.mimeType,
+              tamano: String(foto.tamano),
+              es_principal: guardado.imagenes.length === 0,
+            }),
+          );
+          guardado.imagenes.push(imagen);
+        }
+        await this.guardarListas(manager, guardado.id, dto);
+        return this.toResponse(guardado, 0, 0, dto);
+      });
+    } catch (error) {
+      // El rollback de MySQL no elimina las imágenes del disco.
+      await Promise.allSettled(
+        rutas.map((ruta) => this.archivosService.eliminarImagen(ruta)),
+      );
+      throw error;
+    }
   }
 
   async update(
@@ -295,73 +521,86 @@ export class ProductosService {
     dto: UpdateProductoDto,
     usuario: JwtPayload,
   ): Promise<ProductoResponseDto> {
-    const producto = await this.repository.findOne({
-      where: { id, activo: true },
+    await this.repository.manager.transaction(async (manager) => {
+      const producto = await manager.findOne(Producto, {
+        where: { id, activo: true },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!producto) {
+        throw new NotFoundException(`Producto con ID ${id} no encontrado`);
+      }
+
+      await this.validarPropiedad(producto, usuario);
+
+      if (
+        usuario.role === RolUsuario.PROVEEDOR &&
+        dto.proveedorId !== undefined &&
+        dto.proveedorId !== producto.proveedor_id
+      ) {
+        throw new ForbiddenException(
+          'No puedes cambiar el proveedor de un producto',
+        );
+      }
+
+      await this.validarReferencias(dto.categoriaId, dto.proveedorId);
+
+      if (dto.nombre !== undefined) {
+        producto.nombre = dto.nombre;
+      }
+
+      if (dto.descripcion !== undefined) {
+        producto.descripcion = dto.descripcion;
+      }
+
+      if (dto.ingredientes !== undefined) {
+        producto.ingredientes = dto.ingredientes;
+      }
+
+      if (dto.valorNutricional !== undefined) {
+        producto.valor_nutricional = dto.valorNutricional;
+      }
+
+      if (dto.categoriaId !== undefined) {
+        producto.categoria_id = dto.categoriaId;
+      }
+
+      if (dto.proveedorId !== undefined && usuario.role === RolUsuario.ADMIN) {
+        producto.proveedor_id = dto.proveedorId;
+      }
+
+      if (dto.precio !== undefined) {
+        producto.precio = String(dto.precio);
+      }
+
+      if (dto.descuento !== undefined) {
+        producto.descuento = String(dto.descuento);
+      }
+
+      if (dto.fechaVencimiento !== undefined) {
+        producto.fecha_vencimiento = dto.fechaVencimiento;
+      }
+
+      if (dto.tipoConservacion !== undefined) {
+        producto.tipo_conservacion = dto.tipoConservacion;
+      }
+
+      if (dto.destacado !== undefined) {
+        if (
+          usuario.role !== RolUsuario.ADMIN &&
+          dto.destacado !== producto.favorito
+        ) {
+          throw new ForbiddenException(
+            'Solo ADMIN puede cambiar los destacados de la tienda.',
+          );
+        }
+        producto.favorito = dto.destacado;
+      }
+
+      this.aplicarFicha(producto, dto);
+      await manager.save(producto);
+      await this.guardarListas(manager, id, dto);
     });
-
-    if (!producto) {
-      throw new NotFoundException(`Producto con ID ${id} no encontrado`);
-    }
-
-    await this.validarPropiedad(producto, usuario);
-
-    if (
-      usuario.role === RolUsuario.PROVEEDOR &&
-      dto.proveedorId !== undefined &&
-      dto.proveedorId !== producto.proveedor_id
-    ) {
-      throw new ForbiddenException(
-        'No puedes cambiar el proveedor de un producto',
-      );
-    }
-
-    if (dto.nombre !== undefined) {
-      producto.nombre = dto.nombre;
-    }
-
-    if (dto.descripcion !== undefined) {
-      producto.descripcion = dto.descripcion;
-    }
-
-    if (dto.ingredientes !== undefined) {
-      producto.ingredientes = dto.ingredientes;
-    }
-
-    if (dto.valorNutricional !== undefined) {
-      producto.valor_nutricional = dto.valorNutricional;
-    }
-
-    if (dto.categoriaId !== undefined) {
-      producto.categoria_id = dto.categoriaId;
-    }
-
-    if (dto.proveedorId !== undefined && usuario.role === RolUsuario.ADMIN) {
-      producto.proveedor_id = dto.proveedorId;
-    }
-
-    if (dto.precio !== undefined) {
-      producto.precio = String(dto.precio);
-    }
-
-    if (dto.descuento !== undefined) {
-      producto.descuento = String(dto.descuento);
-    }
-
-    if (dto.fechaVencimiento !== undefined) {
-      producto.fecha_vencimiento = dto.fechaVencimiento;
-    }
-
-    if (dto.tipoConservacion !== undefined) {
-      producto.tipo_conservacion = dto.tipoConservacion;
-    }
-
-    if (dto.favorito !== undefined) {
-      producto.favorito = dto.favorito;
-    }
-
-    const guardado = await this.repository.save(producto);
-    const [respuesta] = await this.toResponses([guardado]);
-    return respuesta;
+    return this.findOne(id);
   }
 
   async remove(id: number, usuario: JwtPayload): Promise<void> {

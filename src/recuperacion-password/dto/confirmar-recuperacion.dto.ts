@@ -17,6 +17,7 @@ export class ConfirmarRecuperacionDto {
 
   @ApiProperty({
     example: 'NuevaPassword456!',
+    writeOnly: true,
     description: 'Nueva contraseña de la cuenta',
     minLength: 8,
     maxLength: 72,

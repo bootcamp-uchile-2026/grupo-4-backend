@@ -1,5 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  IsArray,
+  ArrayNotEmpty,
   IsBoolean,
   IsEnum,
   IsInt,
@@ -7,11 +9,59 @@ import {
   IsString,
   Matches,
   Min,
+  Max,
+  IsIn,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { TipoConservacion } from '../enums/tipo-conservacion.enum';
 
+const ordenes = [
+  'ventas',
+  'valoracion',
+  'precio_asc',
+  'precio_desc',
+  'nombre_asc',
+  'nombre_desc',
+  'recientes',
+] as const;
+
 export class ProductoQueryDto {
+  @ApiPropertyOptional({
+    minimum: 1,
+    maximum: 2147483647,
+    description: 'Página desde 1. Si solo envías limite, se usa la primera.',
+  })
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt({ message: 'pagina debe ser un entero' })
+  @Min(1, { message: 'pagina debe ser mayor o igual a 1' })
+  @Max(2147483647, { message: 'pagina supera el máximo permitido' })
+  pagina?: number;
+
+  @ApiPropertyOptional({
+    minimum: 1,
+    maximum: 100,
+    description: 'Productos por página. Si solo envías pagina, se usan 9.',
+  })
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt({ message: 'limite debe ser un entero' })
+  @Min(1, { message: 'limite debe ser mayor o igual a 1' })
+  @Max(100, { message: 'limite no puede superar 100' })
+  limite?: number;
+
+  @ApiPropertyOptional({
+    type: String,
+    enum: [...ordenes],
+    description:
+      'Valoración de mayor a menor, precio con descuento, nombre o ID más reciente.',
+  })
+  @IsOptional()
+  @IsIn(ordenes, {
+    message: 'orden debe ser uno de los siguientes valores: $constraint1',
+  })
+  orden?: (typeof ordenes)[number];
+
   @ApiPropertyOptional({
     description: 'Busca productos cuyo nombre contenga el texto indicado',
     example: 'Mermelada',
@@ -26,19 +76,31 @@ export class ProductoQueryDto {
   nombre?: string;
 
   @ApiPropertyOptional({
-    description: 'ID de la categoría',
-    example: 1,
-    minimum: 1,
+    type: [Number],
+    example: [1, 2],
+    description:
+      'Repite categoriaId para incluir cualquiera de las categorías seleccionadas. Ejemplo: categoriaId=1&categoriaId=2.',
   })
-  @Type(() => Number)
+  @Transform(({ value }: { value: unknown }) => {
+    const ids: unknown[] = Array.isArray(value) ? value : [value];
+    return [
+      ...new Set(
+        ids.map((id) =>
+          typeof id === 'string' && /^\d+$/.test(id) ? Number(id) : NaN,
+        ),
+      ),
+    ];
+  })
   @IsOptional()
-  @IsInt({
-    message: 'categoriaId debe ser un número entero',
+  @IsArray()
+  @ArrayNotEmpty({ message: 'Indica al menos una categoría' })
+  @IsInt({ each: true, message: 'Cada categoriaId debe ser un entero' })
+  @Min(1, { each: true, message: 'Cada categoriaId debe ser mayor que cero' })
+  @Max(4294967295, {
+    each: true,
+    message: 'categoriaId supera el máximo permitido',
   })
-  @Min(1, {
-    message: 'categoriaId debe ser mayor o igual a 1',
-  })
-  categoriaId?: number;
+  categoriaId?: number[];
 
   @ApiPropertyOptional({
     description: 'ID del proveedor',
@@ -92,7 +154,7 @@ export class ProductoQueryDto {
   })
   @IsOptional()
   @IsEnum(TipoConservacion, {
-    message: 'tipoConservacion debe ser AMBIENTE, REFRIGERADO o CONGELADO',
+    message: `tipoConservacion debe ser uno de: ${Object.values(TipoConservacion).join(', ')}`,
   })
   tipoConservacion?: TipoConservacion;
 
@@ -100,7 +162,7 @@ export class ProductoQueryDto {
     description: 'Filtrar productos que tienen descuento',
     example: true,
   })
-  @Transform(({ value }) => {
+  @Transform(({ value }: { value: unknown }) => {
     if (value === 'true') return true;
     if (value === 'false') return false;
     return value;
@@ -110,4 +172,26 @@ export class ProductoQueryDto {
     message: 'tieneDescuento debe ser un booleano',
   })
   tieneDescuento?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'true para productos con stock y false para agotados',
+  })
+  @Transform(({ value }: { value: unknown }) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  })
+  @IsOptional()
+  @IsBoolean({ message: 'disponible debe ser true o false' })
+  disponible?: boolean;
+
+  @ApiPropertyOptional({ description: 'Filtrar por destacados de la tienda' })
+  @Transform(({ value }: { value: unknown }) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  })
+  @IsOptional()
+  @IsBoolean({ message: 'destacado debe ser true o false' })
+  destacado?: boolean;
 }

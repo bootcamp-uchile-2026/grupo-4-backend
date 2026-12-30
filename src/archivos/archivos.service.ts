@@ -7,7 +7,8 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
-export type CarpetaImagen = 'productos' | 'proveedores';
+export type CarpetaImagen =
+  'productos' | 'proveedores' | 'categorias' | 'usuarios';
 
 @Injectable()
 export class ArchivosService {
@@ -33,9 +34,9 @@ export class ArchivosService {
 
     if (
       buffer.length >= 8 &&
-      buffer.subarray(0, 8).equals(
-        Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-      )
+      buffer
+        .subarray(0, 8)
+        .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
     ) {
       return 'image/png';
     }
@@ -65,12 +66,15 @@ export class ArchivosService {
     }
 
     if (archivo.buffer.length > this.tamanoMaximo) {
-      throw new BadRequestException(
-        'La imagen no puede superar los 5 MB',
-      );
+      throw new BadRequestException('La imagen no puede superar los 5 MB');
     }
 
-    if (carpeta !== 'productos' && carpeta !== 'proveedores') {
+    if (
+      carpeta !== 'productos' &&
+      carpeta !== 'proveedores' &&
+      carpeta !== 'categorias' &&
+      carpeta !== 'usuarios'
+    ) {
       throw new BadRequestException('Carpeta de imágenes no válida');
     }
 
@@ -110,7 +114,7 @@ export class ArchivosService {
 
   async eliminarImagen(ruta: string): Promise<void> {
     const patronRuta =
-      /^\/uploads\/(productos|proveedores)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|png|webp)$/i;
+      /^\/uploads\/(productos|proveedores|categorias|usuarios)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|png|webp)$/i;
 
     const coincidencia = patronRuta.exec(ruta);
 

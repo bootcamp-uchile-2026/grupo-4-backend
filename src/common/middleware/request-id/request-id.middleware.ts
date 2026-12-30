@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 
 @Injectable()
 export class RequestIdMiddleware implements NestMiddleware {
-  use(req: Request, res: Response, next: NextFunction): void {
+  use(this: void, req: Request, res: Response, next: NextFunction): void {
     const receivedId = req.header('x-request-id');
 
     const requestId =
@@ -12,7 +12,7 @@ export class RequestIdMiddleware implements NestMiddleware {
         ? receivedId
         : randomUUID();
 
-    (req as Request & { requestId: string }).requestId = requestId;
+    req.id = requestId;
 
     res.setHeader('x-request-id', requestId);
 

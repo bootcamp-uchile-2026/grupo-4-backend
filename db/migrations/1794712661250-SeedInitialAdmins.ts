@@ -1,9 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 import * as argon2 from 'argon2';
 
-export class SeedInitialAdmins1794711000000
-  implements MigrationInterface
-{
+export class SeedInitialAdmins1794711000000 implements MigrationInterface {
   name = 'SeedInitialAdmins1794711000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
@@ -22,7 +20,7 @@ export class SeedInitialAdmins1794711000000
       throw new Error('Faltan ADMIN_EMAILS o ADMIN_PASSWORD');
     }
 
-    const roles: { id: number }[] = await queryRunner.query(
+    const roles = await queryRunner.manager.query<{ id: number }[]>(
       "SELECT id FROM roles WHERE nombre = 'ADMIN' LIMIT 1",
     );
 
@@ -35,7 +33,7 @@ export class SeedInitialAdmins1794711000000
     });
 
     for (const email of adminEmails) {
-      const existentes: { id: number }[] = await queryRunner.query(
+      const existentes = await queryRunner.manager.query<{ id: number }[]>(
         'SELECT id FROM usuarios WHERE email = ? LIMIT 1',
         [email],
       );
@@ -53,7 +51,7 @@ export class SeedInitialAdmins1794711000000
     }
   }
 
-  public async down(_queryRunner: QueryRunner): Promise<void> {
+  public async down(): Promise<void> {
     // No eliminar cuentas administrativas automáticamente.
   }
 }

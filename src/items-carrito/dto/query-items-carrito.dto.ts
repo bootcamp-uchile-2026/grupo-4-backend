@@ -16,7 +16,7 @@ import { TipoConservacion } from '../../productos/enums/tipo-conservacion.enum';
 export const CAMPOS_ORDENABLES = [
   'itemName',
   'unitPrice',
-  'quantity',
+  'cantidad',
   'subtotal',
 ] as const;
 export type CampoOrdenable = (typeof CAMPOS_ORDENABLES)[number];
@@ -28,7 +28,9 @@ export class ItemsCarritoQueryDto {
     maxLength: 100,
   })
   @IsOptional({ message: 'search es opcional' })
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   @IsString({ message: 'search debe ser un texto' })
   @IsNotEmpty({ message: 'search no puede estar vacío' })
   @MaxLength(100, { message: 'search no puede superar los 100 caracteres' })
@@ -39,7 +41,9 @@ export class ItemsCarritoQueryDto {
     description: 'Filtra por tipo de conservación del producto',
   })
   @IsOptional({ message: 'tipoConservacion es opcional' })
-  @IsEnum(TipoConservacion, { message: 'tipoConservacion no es válido' })
+  @IsEnum(TipoConservacion, {
+    message: `tipoConservacion debe ser uno de: ${Object.values(TipoConservacion).join(', ')}`,
+  })
   tipoConservacion?: TipoConservacion;
 
   @ApiPropertyOptional({
@@ -59,7 +63,7 @@ export class ItemsCarritoQueryDto {
     description: 'Dirección del orden',
   })
   @IsOptional({ message: 'order es opcional' })
-  @Transform(({ value }) =>
+  @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.toUpperCase() : value,
   )
   @IsIn(['ASC', 'DESC'], { message: 'order debe ser ASC o DESC' })

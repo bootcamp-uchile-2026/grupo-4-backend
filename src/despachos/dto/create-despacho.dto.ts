@@ -1,13 +1,22 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, IsOptional, Min } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { IsInt, IsOptional, IsPositive } from 'class-validator';
+
 export class CreateDespachoDto {
-  @ApiProperty({ example: 1 })
-  @IsInt()
-  @Min(1)
+  @ApiProperty({ example: 1, description: 'Pedido que se despacha' })
+  @Type(() => Number)
+  @IsInt({ message: 'pedidoId debe ser un entero' })
+  @IsPositive({ message: 'pedidoId debe ser mayor que 0' })
   pedidoId: number;
-  @ApiProperty({ example: 1, required: false })
+
+  @ApiPropertyOptional({
+    example: 1,
+    description:
+      'Zona de despacho. Si se omite, se resuelve por la comuna de la dirección del pedido.',
+  })
   @IsOptional()
-  @IsInt()
-  @Min(1)
+  @Type(() => Number)
+  @IsInt({ message: 'zonaId debe ser un entero' })
+  @IsPositive({ message: 'zonaId debe ser mayor que 0' })
   zonaId?: number;
 }

@@ -12,4 +12,17 @@ export class ZonaDespachoResponseDto {
     description: 'Nombre de la zona de despacho',
   })
   nombre: string;
+
+  @ApiProperty({
+    type: [String],
+    example: ['Providencia', 'Las Condes'],
+    description: 'Comunas que cubre la zona',
+  })
+  comunas: string[];
+
+  @ApiProperty({
+    example: true,
+    description: 'Indica si la zona está activa',
+  })
+  activa: boolean;
 }

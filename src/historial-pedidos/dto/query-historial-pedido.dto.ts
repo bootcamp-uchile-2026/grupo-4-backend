@@ -17,7 +17,9 @@ export class HistorialPedidosQueryDto {
     description: 'Filtra por estado del pedido',
   })
   @IsOptional()
-  @IsEnum(EstadoPedido, { message: 'estado no es válido' })
+  @IsEnum(EstadoPedido, {
+    message: `estado debe ser uno de: ${Object.values(EstadoPedido).join(', ')}`,
+  })
   estado?: EstadoPedido;
 
   @ApiPropertyOptional({
@@ -49,7 +51,7 @@ export class HistorialPedidosQueryDto {
       'Orden por fecha de creación (más recientes primero por defecto)',
   })
   @IsOptional()
-  @Transform(({ value }) =>
+  @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.toUpperCase() : value,
   )
   @IsIn(['ASC', 'DESC'], { message: 'order debe ser ASC o DESC' })

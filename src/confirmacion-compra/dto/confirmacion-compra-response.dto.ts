@@ -2,10 +2,16 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class ConfirmacionCompraResponseDto {
   @ApiProperty({
-    example: 12345,
-    description: 'Número de pedido simulado',
+    example: 1,
+    description: 'Número del pedido confirmado',
   })
   numeroPedido: number;
+  @ApiProperty({
+    example: 3000,
+    minimum: 0,
+    description: 'Descuento de suscripción en pesos ya aplicado al despacho.',
+  })
+  descuentoDespacho: number;
 
   @ApiProperty({
     example: '¡Gracias por tu compra!',
@@ -14,22 +20,31 @@ export class ConfirmacionCompraResponseDto {
   mensaje: string;
 
   @ApiProperty({
-    example: 'Te enviaremos un email con los detalles de tu pedido.',
-    description: 'Información sobre el correo de confirmación',
+    example: 'Puedes consultar el detalle en tu historial de pedidos.',
+    description:
+      'Indicación para consultar el pedido. Se conserva el nombre del campo por compatibilidad.',
   })
   detalleEmail: string;
 
   @ApiProperty({
-    example: 'Jueves 22 de agosto',
-    description: 'Fecha estimada de entrega de ejemplo',
+    example: 'Jueves 22 de diciembre',
+    description: 'Fecha estimada de entrega (o de retiro en tienda)',
   })
   entregaEstimada: string;
 
   @ApiProperty({
     example: 'Av. El Bosque 123, Santiago',
-    description: 'Dirección de entrega de ejemplo',
+    description: 'Dirección del pedido',
   })
   direccion: string;
+
+  @ApiProperty({
+    type: String,
+    example: 'LS-000001-A1B2C3',
+    nullable: true,
+    description: 'Código para seguir el despacho (null en retiro en tienda)',
+  })
+  codigoSeguimiento: string | null;
 
   @ApiProperty({
     example: ['Ver mi pedido', 'Volver al inicio'],
